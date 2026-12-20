@@ -1,0 +1,157 @@
+'use strict';
+const $=id=>document.getElementById(id),modal=$('modal'),detail=$('detail'),list=$('list'),phone=matchMedia('(max-width:760px)');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ico=k=>`<svg aria-hidden="true" class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[k]}</svg>`;
+$('about').innerHTML=ico('info');$('glass').innerHTML=ico('search');
+let msgTimer;
+function notify(msg){$('notice').textContent=msg;clearTimeout(msgTimer);msgTimer=setTimeout(()=>$('notice').textContent='',2200)}
+let prefs={saved:[],done:[],ride:28,jog:10};
+try{Object.assign(prefs,JSON.parse(localStorage.getItem('atlas-v1')))}catch{}
+function persist(){try{localStorage.setItem('atlas-v1',JSON.stringify(prefs))}catch{notify('Browser storage unavailable. Changes last for this visit.')}}
+let miles=!!prefs.miles;
+const km=()=>miles?'mi':'km',metres=()=>miles?'ft':'m',factor=()=>miles?1/1.609344:1;
+const dist=(v,dp=1)=>(v*factor()).toFixed(dp),ht=v=>Math.round(v*(miles?3.28084:1)),fmt=v=>v.toLocaleString('en-AU'),gain=v=>fmt(ht(v))+' '+metres(),len=v=>dist(v)+' '+km();
+const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const byId=new Map(routes.map(r=>[r.k,r]));
+const featured=['watopias-waistband','sand-and-sequoias','road-to-sky','island-outskirts','volcano-flat','quatch-quest','downtown-titans','hilly-route'];
+routes.forEach(r=>{r.q=clean([r.n,worlds[r.w],...r.seg.map(s=>s[0])].join(' '));r.rank=featured.includes(r.k)?featured.indexOf(r.k):100+Number(r.run)*2+Number(r.event)});
+const blank=()=>({w:'',d:null,e:null,sport:'',free:false,hide:false,maps:false});
+let f=blank(),view='all',order='Featured',results=[],current,cleanup,revision=0;
+const sorts={'Featured':(a,b)=>a.rank-b.rank,'Name A–Z':()=>0,'Shortest':(a,b)=>a.d-b.d,'Longest':(a,b)=>b.d-a.d,'Least climbing':(a,b)=>a.e-b.e,'Most climbing':(a,b)=>b.e-a.e};
+const tabs={all:['compass','Explore'],saved:['bookmark','Saved'],done:['circle-check','Completed']};
+function openPanel(title,content){
+ modal.innerHTML=`<div class="dhead"><h2 id="modalTitle">${esc(title)}</h2><button id="dismiss" aria-label="Close">${ico('x')}</button></div><div class="content">${content}</div>`;
+ $('dismiss').onclick=()=>modal.close();modal.showModal();modal.scrollTop=0
+}
+modal.onclick=e=>{if(e.target===modal){let b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)modal.close()}};
+function refresh(){
+ renderList();list.scrollTop=0;
+ if(!current||!results.includes(current)){select(results[0],false);history.replaceState(null,'',location.pathname+location.search)}
+}
+function reset(){f=blank();$('query').value='';order='Featured';refresh()}
+function switchView(v){view=v;document.body.classList.remove('detailOpen');history.replaceState(null,'',location.pathname+location.search);current=null;reset()}
+$('home').onclick=e=>{e.preventDefault();switchView('all')};
+$('reset').onclick=reset;
+$('query').oninput=refresh;
+$('units').onclick=()=>{miles=!miles;prefs.miles=miles;persist();renderList();select(current,false);notify(miles?'Miles and feet':'Kilometres and metres')};
+$('about').onclick=()=>openPanel('About Ride Atlas',`<p>Explore ${routes.length} Zwift routes across ${Object.keys(worlds).length} worlds, including ${routes.filter(r=>!r.run).length} cycling routes. Search by route, world or segment.</p>
+<p>Distance and elevation gain cover one lap or one trip from start to finish. The lead-in is the approach to the start. Estimated time includes both at your chosen average speed.</p>
+<p>Maps and profiles are available for ${routes.filter(r=>r.thumb).length} routes. Terrain shading is illustrative. Labels include nearby segments. Portal climbs vary and add to the listed approach.</p>
+<p>Bookmarks, completions and preferences stay in this browser. There is no connection to your Zwift account.</p>
+<p>December 2026 snapshot from <a href="https://github.com/andipaetzold/zwift-data" target="_blank" rel="noopener">zwift-data 2.2.1</a>. <a href="credits.txt" target="_blank" rel="noopener">Credits and licences</a>. Ride Atlas is unaffiliated with Zwift.</p>`);
+function choices(title,items,value,change,grid=false){
+ openPanel(title,`<div class="choices ${grid?'grid':''}">${items.map(([key,label],i)=>`<button class="option ${key===value?'on':''}" data-i="${i}">${esc(label)}${key===value?ico('check'):''}</button>`).join('')}</div>`);
+ modal.querySelectorAll('[data-i]').forEach(el=>el.onclick=()=>{modal.close();change(items[+el.dataset.i][0]);refresh()})
+}
+$('sort').onclick=()=>choices('Sort routes',Object.keys(sorts).map(v=>[v,v]),order,v=>order=v);
+function rangeFilter(key){
+ const isD=key==='d',unit=isD?km():metres(),mult=isD?factor():(miles?3.28084:1);
+ const cuts=isD?(miles?[0,6,15,30,60]:[0,10,25,50,100]):(miles?[0,300,800,1600,3300]:[0,100,250,500,1000]);
+ const options=cuts.map((a,i)=>[i,(!i?'Under '+cuts[1]:i===cuts.length-1?a+'+':a+' to under '+cuts[i+1])+' '+unit]);
+ choices(isD?'Distance':'Elevation gain',[[null,isD?'Any distance':'Any elevation'],...options],f[key]?.unit===unit?f[key].i:null,i=>f[key]=i===null?null:{i,unit,lo:cuts[i]/mult,hi:(cuts[i+1]??Infinity)/mult})
+}
+function extra(){
+ const opts={free:'Hide event-only routes',hide:'Hide completed routes',maps:'Only routes with maps'};
+ openPanel('More filters',`<label class="field">Activity<select id="sport">${Object.entries({'':'All routes',bike:'Cycling',run:'Running only'}).map(([v,l])=>`<option value="${v}" ${f.sport===v?'selected':''}>${l}</option>`).join('')}</select></label>${Object.entries(opts).map(([k,l])=>`<label class="toggle"><input type="checkbox" id="opt-${k}" ${f[k]?'checked':''}>${l}</label>`).join('')}<div class="end"><button id="clear" class="text">Clear all filters</button><button class="solid" id="apply">Apply filters</button></div>`);
+ $('clear').onclick=()=>{modal.close();reset()};
+ $('apply').onclick=()=>{f.sport=$('sport').value;for(const k of Object.keys(opts))f[k]=$('opt-'+k).checked;modal.close();refresh()}
+}
+function renderList(){
+ $('units').textContent=km().toUpperCase();
+ $('tabs').innerHTML=Object.entries(tabs).map(([k,[icon,title]])=>`<button class="${view===k?'active':''}" aria-pressed="${view===k}" data-view="${k}">${ico(icon)}${title}</button>`).join('');
+ $('tabs').querySelectorAll('button').forEach(el=>el.onclick=()=>switchView(el.dataset.view));
+ $('filters').innerHTML=[['w',worlds[f.w]||'World'],['d','Distance'],['e','Elevation'],['other','More filters']].map(([k,label],i)=>`<button id="filter-${k}" class="${(i===3?f.free||f.hide||f.maps||f.sport:f[k])?'on':''}" aria-label="${esc(label)}">${i===3?ico('sliders-horizontal'):`<span>${esc(label)}</span>${ico('chevron-down')}`}</button>`).join('');
+ $('filter-w').onclick=()=>choices('World',[['','All worlds'],...Object.entries(worlds).sort((a,b)=>a[1].localeCompare(b[1]))],f.w,v=>f.w=v,true);
+ $('filter-d').onclick=()=>rangeFilter('d');$('filter-e').onclick=()=>rangeFilter('e');$('filter-other').onclick=extra;
+ const terms=clean($('query').value).split(' ');
+ results=routes.filter(r=>(view==='all'||prefs[view].includes(r.k))&&(!f.w||r.w===f.w)&&(!f.sport||r.run===(f.sport==='run'))&&(!f.free||!r.event)&&(!f.maps||r.thumb)&&(!f.hide||!prefs.done.includes(r.k))&&['e','d'].every(k=>!f[k]||(r[k]>=f[k].lo&&r[k]<f[k].hi))&&terms.every(t=>r.q.includes(t))).sort((a,b)=>sorts[order](a,b)||a.n.localeCompare(b.n,'en',{numeric:true}));
+ $('count').textContent=results.length+(results.length===1?' route':' routes');
+ $('sort').innerHTML=ico('arrow-up-down')+order;
+ const filtered=Object.values(f).some(Boolean)||!!$('query').value;
+ $('reset').hidden=!filtered&&order==='Featured';
+ list.innerHTML=results.map(r=>{
+  const active=r===current,saved=prefs.saved.includes(r.k);
+  return `<div class="item ${active?'selected':''}" id="row-${r.k}"><button class="pick" data-pick="${r.k}" aria-current="${active}"><span class="thumb">${r.thumb?`<svg viewBox="0 0 60 60" aria-hidden="true"><path d="${r.thumb}" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`:ico('map')}</span><span class="namebox"><strong>${esc(r.n)}${prefs.done.includes(r.k)?ico('circle-check'):''}</strong><span class="world">${worlds[r.w]}${r.run?' · Run only':''}${r.event?' · Event only':''}</span><span class="rowData"><span>${ico('route')}${len(r.d)}</span><span>${ico('mountain')}${gain(r.e)}</span></span></span></button><button class="book ${saved?'saved':''}" data-save="${r.k}" aria-pressed="${saved}" aria-label="Save ${esc(r.n)}">${ico('bookmark')}</button></div>`
+ }).join('')||`<div class="blank"><strong>${filtered?'No routes match':view==='saved'?'No saved routes yet':'No completed routes yet'}</strong>${filtered?'Try a wider range or a different search.':view==='saved'?'Tap a bookmark to save a route here.':'Mark a route as completed to see it here.'}<br><button class="boxed" id="again">${filtered?'Reset filters':'Explore routes'}</button></div>`;
+ if($('again'))$('again').onclick=()=>filtered?reset():switchView('all')
+}
+list.onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.pick)select(byId.get(b.dataset.pick),true);
+ if(b.dataset.save)toggle('saved',byId.get(b.dataset.save))
+};
+function toggle(key,r){
+ let active=prefs[key].includes(r.k);
+ prefs[key]=active?prefs[key].filter(v=>v!==r.k):[...prefs[key],r.k];persist();
+ notify(key==='saved'?active?'Removed from saved':'Route saved':active?'Completion removed':'Marked as completed');
+ renderList();
+ if(!results.includes(current)&&!phone.matches){select(results[0],false);history.replaceState(null,'',location.pathname+location.search)}
+ else updateActions()
+}
+function updateActions(){
+ if(!current||!$('actions'))return;
+ const saved=prefs.saved.includes(current.k),done=prefs.done.includes(current.k);
+ $('actions').innerHTML=`<button class="boxed ${done?'done':''}" id="mark" title="${done?'Undo completion':'Mark completed'}" aria-label="Mark completed" aria-pressed="${done}">${ico('circle-check')}<span>${done?'Completed':'Mark complete'}</span></button><button class="iconBtn ${saved?'saved':''}" aria-label="Save route" id="save" aria-pressed="${saved}" title="Save route">${ico('bookmark')}</button>`;
+ $('mark').onclick=()=>toggle('done',current);$('save').onclick=()=>toggle('saved',current)
+}
+function changeSpeed(){
+ const key=current.run?'jog':'ride';
+ openPanel('Estimated time',`<form id="speed"><p>Time includes the lead-in. Choose an average speed for this activity, allowing for the climbs and any stops.</p><label class="field">Average ${current.run?'running':'cycling'} speed (${km()}/h)<input type="number" step="0.1" min="0.1" max="125" required inputmode="decimal" value="${dist(prefs[key])}" id="pace"></label><button class="solid">Update time</button></form>`);
+ $('speed').onsubmit=e=>{e.preventDefault();prefs[key]=+$('pace').value/factor();persist();modal.close();select(current,false)}
+}
+const cache=new Map();
+function loadTrack(k){
+ if(!cache.has(k))cache.set(k,fetch('data/'+k+'.json').then(res=>{if(!res.ok)throw Error(k);return res.json()}).catch(e=>{cache.delete(k);throw e}));
+ return cache.get(k)
+}
+function backToList(){
+ document.body.classList.remove('detailOpen');history.replaceState(null,'',location.pathname+location.search);
+ if(!results.includes(current))select(results[0],false)
+}
+addEventListener('popstate',()=>{
+ const r=byId.get(location.hash.slice(1));
+ if(!r)return backToList();
+ if(!results.includes(r)){view='all';f=blank();$('query').value='';renderList()}
+ if(phone.matches)document.body.classList.add('detailOpen');select(r,false)
+});
+async function select(r,go){
+ const rev=++revision;
+ cleanup?.();cleanup=null;
+ if(current){$('row-'+current.k)?.classList.remove('selected');$('row-'+current.k)?.querySelector('.pick').setAttribute('aria-current','false')}
+ current=r;detail.scrollTop=0;
+ if(!r){detail.innerHTML='<div class="blank">Choose a route to see its map and elevation.</div>';return}
+ if(go){
+  if(phone.matches){document.body.classList.add('detailOpen');history.pushState({detail:true},'','#'+r.k)}
+  else history.replaceState(null,'','#'+r.k)
+ }
+ $('row-'+r.k)?.classList.add('selected');$('row-'+r.k)?.querySelector('.pick').setAttribute('aria-current','true');
+ const pace=prefs[r.run?'jog':'ride'],mins=Math.max(1,Math.round((r.d+r.l)/pace*60));
+ const stat=(icon,label,number,unit,button=false)=>{
+  const tag=button?'button':'div';
+  return `<${tag} class="stat" ${button?'id="estimate" title="Change average speed"':''}><span>${ico(icon)}${label}${button?ico('chevron-down'):''}</span><strong>${number} <small>${unit}</small></strong></${tag}>`
+ };
+ const guide=r.guide?`<a href="${esc(r.guide)}" target="_blank" rel="noopener">Route guide ${ico('external-link')}</a>`:'';
+ detail.innerHTML=`<div class="inner"><button id="back" class="back">${ico('arrow-left')}Back to routes</button>
+ <div class="meta"><b>${ico('map-pin')}${worlds[r.w]}</b><i></i>${r.run?'Run only':'Cycling'}<i></i>${r.loop?'Loop':'Point to point'}${r.event?'<i></i>Event only':''}</div>
+ <div class="title"><h1>${esc(r.n)}</h1><div id="actions" class="actions"></div></div>
+ <div class="stats">${stat('route','Distance',dist(r.d),km())}${stat('mountain','Elevation',fmt(ht(r.e)),metres())}${stat('flag','Lead-in',r.l<.1?fmt(ht(r.l*1000)):dist(r.l,r.l<1?2:1),r.l<.1?metres():km())}${stat('timer','Est. time',mins>=60?`${Math.floor(mins/60)} <small>h</small> ${String(mins%60).padStart(2,'0')}`:mins,'min',true)}</div>
+ <div class="map" id="map"><div class="loading">Loading map…</div></div><div id="profile"></div>
+ <div class="rideNotes"><span>With lead-in · ${len(r.l+r.d)} · ${gain(r.e+r.g)} · at ${+dist(pace)} ${km()}/h</span>${guide}</div>
+ ${r.seg.length?`<details><summary>Segments (${r.seg.length})</summary>${r.seg.map(([name,a,b,t])=>`<div class="seg">${ico(t==='climb'?'mountain':'zap')}${esc(name)} <span>${dist(a)}–${len(b)}</span></div>`).join('')}</details>`:''}</div>`;
+ $('back').onclick=()=>history.state?.detail?history.back():backToList();$('estimate').onclick=changeSpeed;updateActions();
+ if(!r.thumb){
+  $('map').innerHTML=`<div class="loading">${ico('map')}<strong>Map and profile unavailable</strong><span>${r.k.includes('portal')?'The selected Climb Portal climb adds distance and elevation.':'The catalogue does not include a track for this route.'}</span></div>`;return
+ }
+ try{
+  const [p,w]=await Promise.all([loadTrack(r.k),loadTrack('world-'+r.w)]);
+  if(rev===revision)cleanup=displayTrack(r,p,w)
+ }catch(err){
+  if(rev!==revision)return;console.error(err);
+  $('map').innerHTML='<div class="loading"><strong>Couldn’t load the track</strong><button class="boxed" id="retry">Retry</button></div>';$('retry').onclick=()=>select(r,false)
+ }
+}
+const first=byId.get(location.hash.slice(1));
+if(first&&phone.matches)document.body.classList.add('detailOpen');
+renderList();select(first||results[0],false);
+if(first&&!phone.matches)$('row-'+first.k)?.scrollIntoView({block:'nearest'});
+

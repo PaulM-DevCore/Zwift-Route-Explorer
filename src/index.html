@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Ride Atlas · Zwift Route Explorer</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script defer src="catalogue.js"></script>
+<script defer src="map.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header>
+ <a class="logo" id="home" href="#"><img src="mark.svg" alt="">Ride Atlas</a>
+ <nav id="tabs" aria-label="Route collections"></nav>
+ <div class="prefs"><button id="units" title="Change distance and elevation units">KM</button><button id="about" aria-label="About the route data"></button></div>
+</header>
+<main>
+ <aside>
+  <div class="finder">
+   <div class="search"><span id="glass"></span><input placeholder="Search Zwift routes or worlds" type="search" aria-label="Search routes, worlds or segments" id="query" autocomplete="off"></div>
+   <div id="filters"></div>
+   <div class="resultsBar"><strong id="count" aria-live="polite"></strong><button id="reset" class="text" hidden>Reset</button><button id="sort"></button></div>
+  </div>
+  <div id="list" aria-label="Route results"></div>
+ </aside>
+ <section id="detail" aria-label="Selected route"></section>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle"></dialog><div id="notice" role="status"></div>
+</body></html>
