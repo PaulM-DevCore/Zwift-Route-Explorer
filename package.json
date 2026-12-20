@@ -1,0 +1,1 @@
+{"name":"ride-atlas","private":true,"type":"module","dependencies":{"zwift-data":"2.2.1","@fontsource-variable/inter":"5.2.8","d3-contour":"4.0.2","lucide-static":"0.552.0"},"scripts":{"build":"node build.mjs","test":"node --check src/app.js && node check.mjs"}}
