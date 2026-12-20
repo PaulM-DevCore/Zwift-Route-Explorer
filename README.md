@@ -1,8 +1,8 @@
-# Zwift Ride Atlas
+# Zwift Route Explorer
 
-[**Open Zwift Ride Atlas in your browser**](https://ride-atlas-zwift-pm3140.squaremarch16.chatgpt.site) · Private app · Sign in with the owning ChatGPT account if prompted.
+[**Open Zwift Route Explorer in your browser**](https://ride-route-explorer-zwift-pm3140.squaremarch16.chatgpt.site) · Private app · Sign in with the owning ChatGPT account if prompted.
 
-**Zwift Ride Atlas** is an independent route browser for Zwift. Use it on a phone, tablet or desktop. No Zwift login, API key or database is required.
+**Zwift Route Explorer** is an independent route browser for Zwift. Use it on a phone, tablet or desktop. No Zwift login, API key or database is required.
 
 ## Plan a ride
 
