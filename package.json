@@ -1,5 +1,5 @@
 {
-  "name": "ride-route-explorer",
+  "name": "zwift-route-explorer",
   "private": true,
   "type": "module",
   "dependencies": {
