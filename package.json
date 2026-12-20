@@ -1,5 +1,5 @@
 {
-  "name": "ride-atlas",
+  "name": "ride-route-explorer",
   "private": true,
   "type": "module",
   "dependencies": {
