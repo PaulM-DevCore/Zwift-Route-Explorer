@@ -1,10 +1,55 @@
-# Zwift Route Explorer
+# 🚴 Zwift Route Explorer
 
-[**Open Zwift Route Explorer in your browser**]([https://ride-route-explorer-zwift-pm3140.squaremarch16.chatgpt.site](https://paulm-devcore.github.io/Zwift-Route-Explorer/)) · Private app · Sign in with the owning ChatGPT account if prompted.
+**Explore Zwift routes, discover new challenges and plan your next ride.**
 
-**Zwift Route Explorer** is an independent route browser for Zwift. Use it on a phone, tablet or desktop. No Zwift login, API key or database is required.
+🌐 **[Launch Zwift Route Explorer](https://paulm-devcore.github.io/Zwift-Route-Explorer/)**
 
-## Plan a ride
+Zwift Route Explorer is a free, independent route browser designed to help Zwift cyclists explore routes and plan their rides.
+
+Accessible from your phone, tablet or desktop, with no Zwift login, API key or database required.
+
+## 🚴 Plan a Ride
+
+Explore available Zwift routes and find your next cycling adventure.
+
+### Features
+
+- 🗺️ **Interactive Route Maps** - Explore routes visually.
+- 🔎 **Search Routes** - Quickly find routes by name.
+- 🌍 **Explore Zwift Worlds** - Browse routes across different Zwift worlds.
+- ⛰️ **Elevation Profiles** - Understand the climbs and terrain.
+- 📏 **Route Information** - View distance, elevation gain and route details.
+- 🎯 **Route Discovery** - Find routes that suit your next ride.
+- 📱 **Mobile Friendly** - Use the explorer on your phone, tablet or computer.
+
+## 🌐 Open the Explorer
+
+### [🚀 Launch Zwift Route Explorer](https://paulm-devcore.github.io/Zwift-Route-Explorer/)
+
+No installation or account required.
+
+## 🔄 Updates
+
+Zwift Route Explorer is hosted using GitHub Pages.
+
+Updates are automatically published through GitHub Actions when changes are committed to the main branch.
+
+## ⚙️ Technology
+
+Built using:
+
+- JavaScript
+- Node.js
+- zwift-data
+- D3 Contour
+- Lucide Icons
+- GitHub Pages
+
+## ⚠️ Disclaimer
+
+Zwift Route Explorer is an independent project and is not affiliated with, endorsed by or officially connected to Zwift.
+
+Zwift and associated trademarks belong to their respective owners.
 
 - Search for a route, world or segment. Choose the sliders icon and set **Activity** to **Cycling** to see the 317 cycling routes.
 - Combine a world with distance and elevation filters. Hide event-only routes or rides you’ve already completed.
