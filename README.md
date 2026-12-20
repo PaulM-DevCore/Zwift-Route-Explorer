@@ -1,8 +1,8 @@
-# Zwift Route Explorer
+# Zwift Ride Atlas
 
-[**Open Ride Atlas in your browser**](https://ride-atlas-zwift-pm3140.squaremarch16.chatgpt.site) · Private app · Sign in with the owning ChatGPT account if prompted.
+[**Open Zwift Ride Atlas in your browser**](https://ride-atlas-zwift-pm3140.squaremarch16.chatgpt.site) · Private app · Sign in with the owning ChatGPT account if prompted.
 
-**Ride Atlas** is an independent route browser for Zwift. Use it on a phone, tablet or desktop. No Zwift login, API key or database is required.
+**Zwift Ride Atlas** is an independent route browser for Zwift. Use it on a phone, tablet or desktop. No Zwift login, API key or database is required.
 
 ## Plan a ride
 
@@ -38,4 +38,4 @@ Open the forwarded port 8000 in Codespaces or [localhost](http://localhost:8000/
 
 To update the catalogue, pin a newer version of `zwift-data`, rebuild and review coverage changes before updating the expected counts in the tests and documentation. Publishing the private app is separate from committing changes to GitHub.
 
-Data from zwift-data, icons from Lucide and the Inter font are bundled with their notices in `dist/credits.txt`. Ride Atlas is unaffiliated with Zwift.
+Data from zwift-data, icons from Lucide and the Inter font are bundled with their notices in `dist/credits.txt`. Zwift Ride Atlas is unaffiliated with Zwift.

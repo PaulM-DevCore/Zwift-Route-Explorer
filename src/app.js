@@ -34,11 +34,11 @@ $('home').onclick=e=>{e.preventDefault();switchView('all')};
 $('reset').onclick=reset;
 $('query').oninput=refresh;
 $('units').onclick=()=>{miles=!miles;prefs.miles=miles;persist();renderList();select(current,false);notify(miles?'Miles and feet':'Kilometres and metres')};
-$('about').onclick=()=>openPanel('About Ride Atlas',`<p>Explore ${routes.length} Zwift routes across ${Object.keys(worlds).length} worlds, including ${routes.filter(r=>!r.run).length} cycling routes. Search by route, world or segment.</p>
+$('about').onclick=()=>openPanel('About Zwift Ride Atlas',`<p>Explore ${routes.length} Zwift routes across ${Object.keys(worlds).length} worlds, including ${routes.filter(r=>!r.run).length} cycling routes. Search by route, world or segment.</p>
 <p>Distance and elevation gain cover one lap or one trip from start to finish. The lead-in is the approach to the start. Estimated time includes both at your chosen average speed.</p>
 <p>Maps and profiles are available for ${routes.filter(r=>r.thumb).length} routes. Terrain shading is illustrative. Labels include nearby segments. Portal climbs vary and add to the listed approach.</p>
 <p>Bookmarks, completions and preferences stay in this browser. There is no connection to your Zwift account.</p>
-<p>December 2026 snapshot from <a href="https://github.com/andipaetzold/zwift-data" target="_blank" rel="noopener">zwift-data 2.2.1</a>. <a href="credits.txt" target="_blank" rel="noopener">Credits and licences</a>. Ride Atlas is unaffiliated with Zwift.</p>`);
+<p>December 2026 snapshot from <a href="https://github.com/andipaetzold/zwift-data" target="_blank" rel="noopener">zwift-data 2.2.1</a>. <a href="credits.txt" target="_blank" rel="noopener">Credits and licences</a>. Zwift Ride Atlas is unaffiliated with Zwift.</p>`);
 function choices(title,items,value,change,grid=false){
  openPanel(title,`<div class="choices ${grid?'grid':''}">${items.map(([key,label],i)=>`<button class="option ${key===value?'on':''}" data-i="${i}">${esc(label)}${key===value?ico('check'):''}</button>`).join('')}</div>`);
  modal.querySelectorAll('[data-i]').forEach(el=>el.onclick=()=>{modal.close();change(items[+el.dataset.i][0]);refresh()})

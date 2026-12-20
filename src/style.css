@@ -178,3 +178,4 @@ dialog::backdrop{background:#0b17295e;backdrop-filter:blur(2px)}
  .pick{padding:16px 0 16px 16px;gap:15px}.book{margin-right:8px;width:45px}.thumb{width:62px;height:62px}
 }
 @media(max-width:370px){#filters{gap:4px}#filters button{padding:0 4px;font-size:.74rem}.finder{padding-inline:10px}.book{width:35px}.thumb{width:51px;height:51px}nav button{font-size:.8rem}.pick{gap:10px;padding-left:11px}.rowData{gap:10px}}
+@media(max-width:350px){.logo{font-size:1.2rem;gap:6px;letter-spacing:-1px}.logo img{width:27px}}
