@@ -3,16 +3,32 @@
 const VERSION='__BUILD_VERSION__';
 const PREFIX='route-explorer:'+self.registration.scope+':';
 const CACHE=PREFIX+VERSION;
+const ACTIVATE='EXPLORER_UPDATE_ACTIVATE';
 const root=new URL(self.registration.scope);
 const shell=['./','./index.html','./app.js','./map.js','./preferences.js','./filters.js',
  './navigation.js','./progress.js','./pwa.js','./catalogue.js','./style.css','./inter.woff2',
  './mark.svg','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./credits.txt'];
 const shellURLs=new Set(shell.map(path=>new URL(path,root).href));
 self.addEventListener('install',event=>{
- // Do not skip waiting: existing app windows keep their matching cached version.
- event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(shell.map(path=>
-  new Request(new URL(path,root),{cache:'reload'})
- ))));
+ event.waitUntil((async()=>{
+  // Precache the entire release before activation; a failed download leaves the
+  // existing version usable. Inspect old, scoped caches for the update protocol.
+  const previous=(await caches.keys()).filter(key=>key.startsWith(PREFIX)&&key!==CACHE);
+  const cache=await caches.open(CACHE);
+  await cache.addAll(shell.map(path=>new Request(new URL(path,root),{cache:'reload'})));
+  if(self.registration.active){
+   const supportsPrompt=await Promise.all(previous.map(async key=>{
+    const old=await (await caches.open(key)).match(new URL('./pwa.js',root));
+    return old? (await old.text()).includes(ACTIVATE):false;
+   }));
+   // One-time migration from releases that cannot send an activation message.
+   // A normal refresh then loads the new shell, even with legacy tabs open.
+   if(!supportsPrompt.some(Boolean))await self.skipWaiting();
+  }
+ })());
+});
+self.addEventListener('message',event=>{
+ if(event.data?.type===ACTIVATE)event.waitUntil(self.skipWaiting());
 });
 self.addEventListener('activate',event=>{
  event.waitUntil((async()=>{

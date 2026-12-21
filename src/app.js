@@ -25,13 +25,33 @@ let progressActivity='bike',webAppState='checking';
 const webAppStatus=()=>({
  checking:'Checking offline availability…',installing:'Preparing the app for offline use…',
  ready:'Offline ready: the catalogue and maps opened while this status is ready are available offline.',
- update:'An update is ready. Close all Explorer tabs and app windows, then reopen to use it.',
+ update:'A new version is ready. Tap Update now to refresh without losing saved ride progress.',
+ downloading:'Downloading the new version…',
+ updating:'Installing the update…',
  unavailable:'Offline support is not available in this browser.'
 })[webAppState];
-setupWebApp(state=>{
- webAppState=state;
+function syncUpdateUI(){
+ const available=webAppState==='update',applying=webAppState==='updating';
+ $('updateBanner').hidden=!available&&!applying;
+ $('updateMessage').textContent=applying?'Updating…':'New version available';
+ $('applyUpdate').disabled=applying;
+ $('applyUpdate').textContent=applying?'Updating…':'Update now';
  if($('webAppStatus'))$('webAppStatus').textContent=webAppStatus();
+ if($('settingsUpdate')){
+  $('settingsUpdate').hidden=!available&&!applying;
+  $('settingsUpdate').disabled=applying;
+  $('settingsUpdate').textContent=applying?'Updating…':'Update now';
+  $('checkUpdate').disabled=applying||webAppState==='unavailable';
+ }
+}
+const webApp=setupWebApp(state=>{
+ webAppState=state;
+ syncUpdateUI();
 });
+function applyUpdate(){
+ if(!webApp.apply())notify('Update is not ready yet. Try again shortly.');
+}
+$('applyUpdate').onclick=applyUpdate;
 function openPanel(title,content){
  modal.innerHTML=`<div class="dhead"><h2 id="modalTitle">${esc(title)}</h2><button id="dismiss" aria-label="Close">${ico('x')}</button></div><div class="content">${content}</div>`;
  $('dismiss').onclick=()=>modal.close();modal.showModal();modal.scrollTop=0
@@ -64,6 +84,7 @@ function openSettings(){
  openPanel('Settings & about',`<h3>${isInstalled()?'Installed web app':'Install on iPhone or iPad'}</h3>
  <p>${isInstalled()?'You are using Zwift Route Explorer in its own app window.':'In Safari, open the Share menu, choose Add to Home Screen, turn on Open as Web App and tap Add.'}</p>
  <p id="webAppStatus" class="webAppStatus" role="status">${esc(webAppStatus())}</p>
+ <div class="backupActions"><button class="boxed" id="checkUpdate">Check for updates</button><button class="solid" id="settingsUpdate" hidden>Update now</button></div>
  <h3>Appearance</h3><p>Light and dark mode automatically follow your device’s display settings.</p>
  <h3>Your ride progress</h3><p>Export your saved routes, completed rides and settings to a JSON file. Importing merges ride progress and restores settings from the backup. If your installed app opens with no progress, import a Safari backup.</p>
  <div class="backupActions"><button class="boxed" id="exportBackup">Export backup</button><button class="boxed" id="importBackup">Import backup</button><input id="backupFile" type="file" accept=".json,application/json" hidden></div>
@@ -73,6 +94,17 @@ function openSettings(){
  <p>Maps and profiles are available for ${routes.filter(r=>r.thumb).length} routes. Terrain shading is illustrative, not surveyed terrain. Labels include nearby segments. Portal climbs vary and add to the listed approach.</p>
  <p>Bookmarks, completions and preferences stay in this browser. There is no connection to your Zwift account.</p>
  <p>Catalogue: <a href="https://github.com/andipaetzold/zwift-data" target="_blank" rel="noopener">zwift-data ${esc(catalogueVersion)}</a>. <a href="credits.txt" target="_blank" rel="noopener">Credits and licences</a>. Zwift Route Explorer is unaffiliated with Zwift.</p>`);
+ syncUpdateUI();
+ $('settingsUpdate').onclick=applyUpdate;
+ $('checkUpdate').onclick=async()=>{
+  const button=$('checkUpdate');button.disabled=true;button.textContent='Checking…';
+  const ok=await webApp.check();
+  if(button.isConnected){
+   button.textContent='Check for updates';syncUpdateUI();
+   if(!ok)notify('Unable to check for updates. Check your connection.');
+   else if(webAppState==='ready')notify('No update ready right now.');
+  }
+ };
  $('exportBackup').onclick=()=>{
   const url=URL.createObjectURL(new Blob([createBackup(prefs)],{type:'application/json'}));
   const a=document.createElement('a');a.href=url;a.download='zwift-route-explorer-backup.json';
