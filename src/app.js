@@ -82,18 +82,19 @@ $('units').onclick=()=>{miles=!miles;prefs.miles=miles;f.d=f.e=null;persist();re
 $('about').onclick=()=>openSettings();
 function openSettings(){
  openPanel('Settings & about',`<h3>${isInstalled()?'Installed web app':'Install on iPhone or iPad'}</h3>
- <p>${isInstalled()?'You are using Zwift Route Explorer in its own app window.':'In Safari, open the Share menu, choose Add to Home Screen, turn on Open as Web App and tap Add.'}</p>
+ <p>${isInstalled()?'You are using Route Explorer for Zwift in its own app window.':'In Safari, open the Share menu, choose Add to Home Screen, turn on Open as Web App and tap Add.'}</p>
  <p id="webAppStatus" class="webAppStatus" role="status">${esc(webAppStatus())}</p>
  <div class="backupActions"><button class="boxed" id="checkUpdate">Check for updates</button><button class="solid" id="settingsUpdate" hidden>Update now</button></div>
  <h3>Appearance</h3><p>Light and dark mode automatically follow your device’s display settings.</p>
+ <p>Already installed? An app update refreshes the interface, but iPhone or iPad may keep the old Home Screen icon and name. To refresh them, export a backup from this app first, reinstall from Safari, then import the backup if needed. Do not clear browser data.</p>
  <h3>Your ride progress</h3><p>Export your saved routes, completed rides and settings to a JSON file. Importing merges ride progress and restores settings from the backup. If your installed app opens with no progress, import a Safari backup.</p>
  <div class="backupActions"><button class="boxed" id="exportBackup">Export backup</button><button class="boxed" id="importBackup">Import backup</button><input id="backupFile" type="file" accept=".json,application/json" hidden></div>
  <p id="backupStatus" role="status" aria-live="polite"></p>
- <h3>About Zwift Route Explorer</h3><p>Explore ${routes.length} Zwift routes across ${Object.keys(worlds).length} worlds, including ${routes.filter(r=>!r.run).length} cycling routes. Search by route, world or segment.</p>
+ <h3>About Route Explorer for Zwift</h3><p><strong>Independent community app.</strong> Not affiliated with, endorsed by or sponsored by Zwift, Inc.</p><p>Explore ${routes.length} Zwift routes across ${Object.keys(worlds).length} worlds, including ${routes.filter(r=>!r.run).length} cycling routes. Search by route, world or segment.</p>
  <p>Distance and elevation gain cover one lap or one trip from start to finish. The lead-in is the approach to the start. Estimated time includes both at your chosen average speed.</p>
  <p>Maps and profiles are available for ${routes.filter(r=>r.thumb).length} routes. Terrain shading is illustrative, not surveyed terrain. Labels include nearby segments. Portal climbs vary and add to the listed approach.</p>
  <p>Bookmarks, completions and preferences stay in this browser. There is no connection to your Zwift account.</p>
- <p>Catalogue: <a href="https://github.com/andipaetzold/zwift-data" target="_blank" rel="noopener">zwift-data ${esc(catalogueVersion)}</a>. <a href="credits.txt" target="_blank" rel="noopener">Credits and licences</a>. Zwift Route Explorer is unaffiliated with Zwift.</p>`);
+ <p>Catalogue: <a href="https://github.com/andipaetzold/zwift-data" target="_blank" rel="noopener">zwift-data ${esc(catalogueVersion)}</a>. <a href="credits.txt" target="_blank" rel="noopener">Credits and licences</a>. Zwift trademarks belong to their respective owners.</p>`);
  syncUpdateUI();
  $('settingsUpdate').onclick=applyUpdate;
  $('checkUpdate').onclick=async()=>{
@@ -107,7 +108,7 @@ function openSettings(){
  };
  $('exportBackup').onclick=()=>{
   const url=URL.createObjectURL(new Blob([createBackup(prefs)],{type:'application/json'}));
-  const a=document.createElement('a');a.href=url;a.download='zwift-route-explorer-backup.json';
+  const a=document.createElement('a');a.href=url;a.download='route-explorer-backup.json';
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
   $('backupStatus').textContent='Backup download started. Keep the file somewhere safe.';
  };
@@ -149,7 +150,7 @@ function renderProgress(){
  const meter=(done,total,label)=>`<progress class="completionMeter" value="${done}" max="${Math.max(total,1)}" aria-label="${esc(label)}"></progress>`;
  const metric=(icon,label,value,id)=>`<div class="progressMetric"><span>${ico(icon)}${label}</span><strong id="${id}">${value}</strong></div>`;
  $('progress').innerHTML=`<div class="progressInner">
-  <div class="progressHeading"><div><h1>My Zwift Progress</h1></div>
+  <div class="progressHeading"><div><h1>My Route Progress</h1></div>
   <label class="progressActivity">Activity<select id="progressActivity" aria-label="Progress activity">${Object.entries(progressActivities).map(([key,label])=>`<option value="${key}" ${key===progressActivity?'selected':''}>${label}</option>`).join('')}</select></label></div>
   <section class="progressHero" aria-label="Overall route completion">
    <div class="progressHeroTop"><div><span class="progressLabel">${ico('circle-check')} Routes completed</span><div class="progressScore"><strong id="progressDone">${data.done}</strong><span> / ${data.total}</span></div></div><span class="progressPercent" id="progressPercent">${pct(data.fraction)}%</span></div>

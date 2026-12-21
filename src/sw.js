@@ -7,7 +7,7 @@ const ACTIVATE='EXPLORER_UPDATE_ACTIVATE';
 const root=new URL(self.registration.scope);
 const shell=['./','./index.html','./app.js','./map.js','./preferences.js','./filters.js',
  './navigation.js','./progress.js','./pwa.js','./catalogue.js','./style.css','./inter.woff2',
- './mark.svg','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./credits.txt'];
+ './mark.svg','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png','./credits.txt'];
 const shellURLs=new Set(shell.map(path=>new URL(path,root).href));
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{

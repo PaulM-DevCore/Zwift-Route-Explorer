@@ -44,7 +44,7 @@ test('completed routes and saved routes persist and backup merges progress',asyn
  const downloadPromise=page.waitForEvent('download');
  await page.getByRole('button',{name:'Export backup'}).click();
  const download=await downloadPromise;
- expect(download.suggestedFilename()).toBe('zwift-route-explorer-backup.json');
+ expect(download.suggestedFilename()).toBe('route-explorer-backup.json');
  const file=await download.path();
  await page.locator('#backupFile').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{}')});
  await expect(page.locator('#backupStatus')).toContainText('Could not import');
@@ -163,7 +163,7 @@ test('unit preference, no results and mobile layout',async({page})=>{
 
 test('progress dashboard reflects saved and completed routes, and opens remaining routes',async({page})=>{
  await page.getByRole('button',{name:'Progress',exact:true}).click();
- await expect(page.getByRole('heading',{name:'My Zwift Progress'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'My Route Progress'})).toBeVisible();
  await expect(page.locator('#progressDone')).toHaveText('0');
  await expect(page.locator('#progressPercent')).toHaveText('0%');
  await page.getByRole('button',{name:'Explore',exact:true}).click();
@@ -196,11 +196,14 @@ test('install metadata and settings instructions are available',async({page,requ
  const manifestUrl=new URL(link,page.url()).href;
  const manifest=await (await request.get(manifestUrl)).json();
  expect(manifest.display).toBe('standalone');
- expect(manifest.name).toBe('Zwift Route Explorer');
- expect(manifest.short_name).toBe('Zwift Route Explorer');
- await expect(page).toHaveTitle('Zwift Route Explorer');
- await expect(page.locator('.logo')).toHaveText('Zwift Route Explorer');
- await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content','Zwift Route Explorer');
+ expect(manifest.id).toBe('./');
+ expect(manifest.name).toBe('Route Explorer for Zwift');
+ expect(manifest.short_name).toBe('Route Explorer');
+ await expect(page).toHaveTitle('Route Explorer for Zwift');
+ await expect(page.locator('.logo')).toHaveText('Route Explorer for Zwift');
+ await expect(page.locator('.brandQualifier')).toHaveCSS('font-style','italic');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content','Route Explorer');
  expect(new URL(manifest.start_url,manifestUrl).pathname).toBe('/dist/');
  expect((await request.get(new URL('apple-touch-icon.png',manifestUrl).href)).ok()).toBe(true);
  await page.getByRole('button',{name:'Settings and about'}).click();
@@ -224,7 +227,7 @@ test('cached app shell and opened maps work offline in a Pages-style subdirector
  await expect(page.locator('#track')).toBeVisible();
  if(await page.locator('#back').isVisible())await page.locator('#back').click();
  await page.getByRole('button',{name:'Progress',exact:true}).click();
- await expect(page.getByRole('heading',{name:'My Zwift Progress'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'My Route Progress'})).toBeVisible();
  await context.setOffline(false);
 });
 

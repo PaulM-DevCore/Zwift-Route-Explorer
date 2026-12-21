@@ -1,10 +1,10 @@
-# Zwift Route Explorer
+# Route Explorer *for Zwift*
 
 Explore Zwift routes, discover new challenges and plan your next ride.
 
-**[Launch Zwift Route Explorer](https://paulm-devcore.github.io/Zwift-Route-Explorer/)**
+**[Launch Route Explorer for Zwift](https://paulm-devcore.github.io/Zwift-Route-Explorer/)**
 
-A free, independent route browser for phone, tablet and desktop. No installation, account or API key is required.
+A free, independent route browser for phone, tablet and desktop. This community app is not affiliated with, endorsed by or sponsored by Zwift, Inc. No installation, account or API key is required.
 
 ## Features
 
@@ -22,9 +22,11 @@ A free, independent route browser for phone, tablet and desktop. No installation
 1. Open the [live explorer](https://paulm-devcore.github.io/Zwift-Route-Explorer/) in Safari.
 2. Open the Share menu, then choose **Add to Home Screen**.
 3. Turn on **Open as Web App** if offered and tap **Add**.
-4. Launch Zwift Route Explorer using its new home-screen icon.
+4. Launch Route Explorer using its home-screen icon.
 
 No App Store, iTunes or developer membership is needed. The Progressive Web App uses a manifest, platform icons and a scoped service worker. After offline support is ready, the catalogue and previously opened maps can be used offline. Maps not yet cached require internet; the cache can be cleared by the browser or operating system. The app checks for updates on launch, when returning to the foreground and periodically while open. When a release is ready, tap **Update now** in the banner or use **Settings & about → Check for updates**. Open Explorer tabs reload to use the new shell; saved routes, completion history and settings are preserved. The first upgrade from the older offline cache may require a normal refresh once. Don't clear app or browser data to update.
+
+Existing Home Screen installations may keep the former name and icon after an update, particularly on iPhone or iPad. To refresh the icon, export a backup from the installed app before removing it, open the same URL in Safari, add it to the Home Screen, then import that backup if needed. The app URL, install identity, local storage key and backup format are unchanged.
 
 Progress stays local to the browser or installed app. If the installed app does not share your existing Safari data, export a JSON backup in Safari before installing and import it using Settings & about in the home-screen app. This is not cross-device automatic synchronisation.
 
@@ -81,4 +83,4 @@ A scheduled workflow checks the latest published `zwift-data` version weekly. De
 
 The application's own source code uses the MIT licence; see [LICENSE](LICENSE). Third-party data and dependencies retain their respective licences. Notices for zwift-data, Lucide, the Inter font, D3 Contour and its dependencies are bundled in `dist/credits.txt`.
 
-Zwift Route Explorer is independent and is not affiliated with, endorsed by or officially connected to Zwift. Zwift trademarks belong to their respective owners.
+Route Explorer for Zwift is independent and is not affiliated with, endorsed by or officially connected to Zwift. Zwift trademarks belong to their respective owners.

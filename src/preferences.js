@@ -42,7 +42,7 @@ export function createBackup(prefs) {
 export function parseBackup(text) {
   const data = JSON.parse(text);
   if (!isObject(data) || data.app !== 'zwift-route-explorer' || data.version !== SETTINGS_VERSION) {
-    throw new Error('This is not a supported Zwift Route Explorer backup.');
+    throw new Error('This is not a supported Route Explorer backup.');
   }
   const p = data.preferences;
   if (!isObject(p) || !idList(p.saved) || !idList(p.done)
