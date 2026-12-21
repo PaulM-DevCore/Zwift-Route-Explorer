@@ -60,7 +60,7 @@ $('units').onclick=()=>{miles=!miles;prefs.miles=miles;f.d=f.e=null;persist();re
 $('about').onclick=()=>openSettings();
 function openSettings(){
  openPanel('Settings & about',`<h3>${isInstalled()?'Installed web app':'Install on iPhone or iPad'}</h3>
- <p>${isInstalled()?'You are using Route Explorer in its own app window.':'In Safari, open the Share menu, choose Add to Home Screen, turn on Open as Web App and tap Add.'}</p>
+ <p>${isInstalled()?'You are using Zwift Route Explorer in its own app window.':'In Safari, open the Share menu, choose Add to Home Screen, turn on Open as Web App and tap Add.'}</p>
  <p id="webAppStatus" class="webAppStatus" role="status">${esc(webAppStatus())}</p>
  <h3>Appearance</h3><p>Light and dark mode automatically follow your device’s display settings.</p>
  <h3>Your ride progress</h3><p>Export your saved routes, completed rides and settings to a JSON file. Importing merges ride progress and restores settings from the backup. If your installed app opens with no progress, import a Safari backup.</p>

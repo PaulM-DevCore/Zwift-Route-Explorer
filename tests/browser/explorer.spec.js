@@ -123,6 +123,11 @@ test('install metadata and settings instructions are available',async({page,requ
  const manifestUrl=new URL(link,page.url()).href;
  const manifest=await (await request.get(manifestUrl)).json();
  expect(manifest.display).toBe('standalone');
+ expect(manifest.name).toBe('Zwift Route Explorer');
+ expect(manifest.short_name).toBe('Zwift Route Explorer');
+ await expect(page).toHaveTitle('Zwift Route Explorer');
+ await expect(page.locator('.logo')).toHaveText('Zwift Route Explorer');
+ await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content','Zwift Route Explorer');
  expect(new URL(manifest.start_url,manifestUrl).pathname).toBe('/dist/');
  expect((await request.get(new URL('apple-touch-icon.png',manifestUrl).href)).ok()).toBe(true);
  await page.getByRole('button',{name:'Settings and about'}).click();

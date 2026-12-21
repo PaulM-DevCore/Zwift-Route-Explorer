@@ -1,6 +1,6 @@
 {
   "name": "Zwift Route Explorer",
-  "short_name": "Route Explorer",
+  "short_name": "Zwift Route Explorer",
   "description": "Browse Zwift routes and track your cycling progress.",
   "id": "./",
   "start_url": "./",

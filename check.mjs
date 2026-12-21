@@ -45,6 +45,9 @@ const manifest=JSON.parse(read('manifest.webmanifest'));
 assert.equal(manifest.start_url,'./');
 assert.equal(manifest.scope,'./');
 assert.equal(manifest.display,'standalone');
+assert.equal(manifest.name,'Zwift Route Explorer');
+assert.equal(manifest.short_name,'Zwift Route Explorer');
+assert(read('index.html').includes('<meta name="apple-mobile-web-app-title" content="Zwift Route Explorer">'));
 for(const [file,width] of [['icon-192.png',192],['icon-512.png',512],['apple-touch-icon.png',180]]){
  const png=fs.readFileSync('dist/'+file);
  assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a',file);

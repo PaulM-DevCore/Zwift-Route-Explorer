@@ -22,7 +22,7 @@ A free, independent route browser for phone, tablet and desktop. No installation
 1. Open the [live explorer](https://paulm-devcore.github.io/Zwift-Route-Explorer/) in Safari.
 2. Open the Share menu, then choose **Add to Home Screen**.
 3. Turn on **Open as Web App** if offered and tap **Add**.
-4. Launch Route Explorer using its new home-screen icon.
+4. Launch Zwift Route Explorer using its new home-screen icon.
 
 No App Store, iTunes or developer membership is needed. The Progressive Web App uses a manifest, platform icons and a scoped service worker. After offline support is ready, the catalogue and previously opened maps can be used offline. Maps not yet cached require internet; the cache can be cleared by the browser or operating system. New versions activate when all Explorer tabs/app windows are closed and the app is reopened.
 
