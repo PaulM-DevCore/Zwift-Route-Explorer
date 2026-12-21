@@ -39,3 +39,22 @@ for(const r of routes){
 }
 console.log('All catalogue, world, distance and track checks passed.');
 console.log(`zwift-data ${catalogueVersion}: ${routes.length} routes, ${routes.filter(r=>!r.run).length} cycling, ${routes.filter(r=>r.thumb).length} maps.`);
+
+// Verify installable app metadata and the versioned service-worker output.
+const manifest=JSON.parse(read('manifest.webmanifest'));
+assert.equal(manifest.start_url,'./');
+assert.equal(manifest.scope,'./');
+assert.equal(manifest.display,'standalone');
+for(const [file,width] of [['icon-192.png',192],['icon-512.png',512],['apple-touch-icon.png',180]]){
+ const png=fs.readFileSync('dist/'+file);
+ assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a',file);
+ assert.equal(png.readUInt32BE(16),width,file);
+ assert.equal(png.readUInt32BE(20),width,file);
+}
+assert(manifest.icons.every(icon=>fs.existsSync('dist/'+icon.src)));
+const sw=read('sw.js');
+assert(/const VERSION='[a-f0-9]{20}'/.test(sw));
+for(const file of ['index.html','app.js','progress.js','pwa.js','catalogue.js','style.css','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png']){
+ assert(sw.includes("'./"+file+"'")&&fs.existsSync('dist/'+file),file);
+}
+console.log('Installable app manifest, icons and worker checks passed.');
