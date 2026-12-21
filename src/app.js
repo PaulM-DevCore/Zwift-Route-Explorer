@@ -163,22 +163,30 @@ function renderList(){
  const filtered=Object.values(f).some(Boolean)||!!$('query').value;
  $('reset').hidden=!filtered&&order==='Featured';
  list.innerHTML=results.map(r=>{
-  const active=r===current,saved=prefs.saved.includes(r.k);
-  return `<div class="item ${active?'selected':''}" id="row-${r.k}"><button class="pick" data-pick="${r.k}" aria-current="${active}"><span class="thumb">${r.thumb?`<svg viewBox="0 0 60 60" aria-hidden="true"><path d="${r.thumb}" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`:ico('map')}</span><span class="namebox"><strong>${esc(r.n)}${prefs.done.includes(r.k)?ico('circle-check'):''}</strong><span class="world">${esc(worlds[r.w])}${r.run?' · Run only':''}${r.event?' · Event only':''}</span><span class="rowData"><span>${ico('route')}${len(r.d)}</span><span>${ico('mountain')}${gain(r.e)}</span></span></span></button><button class="book ${saved?'saved':''}" data-save="${r.k}" aria-pressed="${saved}" aria-label="Save ${esc(r.n)}">${ico('bookmark')}</button></div>`
+  const active=r===current,saved=prefs.saved.includes(r.k),done=prefs.done.includes(r.k);
+  return `<div class="item ${active?'selected':''}" id="row-${r.k}"><button class="pick" data-pick="${r.k}" aria-current="${active}"><span class="thumb">${r.thumb?`<svg viewBox="0 0 60 60" aria-hidden="true"><path d="${r.thumb}" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`:ico('map')}</span><span class="namebox"><strong>${esc(r.n)}</strong><span class="world">${esc(worlds[r.w])}${r.run?' · Run only':''}${r.event?' · Event only':''}</span><span class="rowData"><span>${ico('route')}${len(r.d)}</span><span>${ico('mountain')}${gain(r.e)}</span></span></span></button><div class="rowActions"><button class="book ${saved?'saved':''}" data-save="${r.k}" aria-pressed="${saved}" aria-label="Save ${esc(r.n)}">${ico('bookmark')}</button><button class="complete ${done?'done':''}" data-done="${r.k}" aria-pressed="${done}" aria-label="Mark ${esc(r.n)} complete" title="${done?'Undo completion':'Mark completed'}">${ico(done?'circle-check':'circle')}</button></div></div>`
  }).join('')||`<div class="blank"><strong>${filtered?'No routes match':view==='saved'?'No saved routes yet':'No completed routes yet'}</strong>${filtered?'Try a wider range or a different search.':view==='saved'?'Tap a bookmark to save a route here.':'Mark a route as completed to see it here.'}<br><button class="boxed" id="again">${filtered?'Reset filters':'Explore routes'}</button></div>`;
  if($('again'))$('again').onclick=()=>filtered?reset():switchView('all')
 }
 list.onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.pick)select(byId.get(b.dataset.pick),true);
- if(b.dataset.save)toggle('saved',byId.get(b.dataset.save))
+ if(b.dataset.pick){select(byId.get(b.dataset.pick),true);return}
+ const action=b.dataset.done?'done':b.dataset.save?'save':null;
+ if(!action)return;
+ const r=byId.get(b.dataset[action]),index=results.indexOf(r),focused=document.activeElement===b;
+ toggle(action==='save'?'saved':'done',r);
+ if(focused){
+  const next=results.includes(r)?r:results[Math.min(index,results.length-1)];
+  const control=next?$('row-'+next.k)?.querySelector('[data-'+action+']'):$('again');
+  control?.focus({preventScroll:true})
+ }
 };
 function toggle(key,r){
  let active=prefs[key].includes(r.k);
  prefs[key]=active?prefs[key].filter(v=>v!==r.k):[...prefs[key],r.k];persist();
  notify(key==='saved'?active?'Removed from saved':'Route saved':active?'Completion removed':'Marked as completed');
  renderList();
- if(!results.includes(current)&&!phone.matches){select(results[0],false);history.replaceState(null,'',routeURL(location))}
+ if(!results.includes(current)&&(!phone.matches||!document.body.classList.contains('detailOpen'))){select(results[0],false);history.replaceState(null,'',routeURL(location))}
  else updateActions()
 }
 function updateActions(){

@@ -62,6 +62,48 @@ test('completed routes and saved routes persist and backup merges progress',asyn
  await expect(page.locator('#list .pick').filter({hasText:"Watopia's Waistband"})).toHaveCount(1);
 });
 
+test('complete and undo from the route list without opening a ride',async({page})=>{
+ await page.locator('#query').fill('Lady Liberty');
+ const row=page.locator('#row-lady-liberty');
+ const complete=row.getByRole('button',{name:'Mark Lady Liberty complete'});
+ const save=row.getByRole('button',{name:'Save Lady Liberty'});
+ const before=page.url();
+ await expect(complete).toHaveAttribute('aria-pressed','false');
+ await complete.click();
+ await expect(complete).toHaveAttribute('aria-pressed','true');
+ await expect(complete).toHaveClass(/done/);
+ await expect(save).toHaveAttribute('aria-pressed','false');
+ await expect(page.locator('#mark')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#list')).toBeVisible();
+ await expect(page).toHaveURL(before);
+ await save.click();
+ await expect(complete).toHaveAttribute('aria-pressed','true');
+ await expect(save).toHaveAttribute('aria-pressed','true');
+ await page.reload();
+ await page.getByRole('button',{name:'Completed',exact:true}).click();
+ await expect(row).toBeVisible();
+ await expect(complete).toHaveAttribute('aria-pressed','true');
+ await page.getByRole('button',{name:'Progress',exact:true}).click();
+ await expect(page.locator('#progressDone')).toHaveText('1');
+ await page.getByRole('button',{name:'Completed',exact:true}).click();
+ await complete.click();
+ await expect(page.getByText('No completed routes yet')).toBeVisible();
+ await page.getByRole('button',{name:'Progress',exact:true}).click();
+ await expect(page.locator('#progressDone')).toHaveText('0');
+ await page.getByRole('button',{name:'Saved',exact:true}).click();
+ await expect(save).toHaveAttribute('aria-pressed','true');
+ await expect(complete).toHaveAttribute('aria-pressed','false');
+ await page.emulateMedia({colorScheme:'dark'});
+ await complete.click();
+ await expect(complete).toHaveCSS('color','rgb(120, 221, 187)');
+ await page.getByRole('button',{name:'Explore',exact:true}).click();
+ await page.locator('#query').fill('Lady Liberty');
+ await page.locator('#filter-other').click();
+ await page.getByLabel('Hide completed routes').check();
+ await page.getByRole('button',{name:'Apply filters'}).click();
+ await expect(row).toHaveCount(0);
+});
+
 test('world, cycling and distance filter controls',async({page})=>{
  await page.locator('#filter-w').click();
  await page.getByRole('button',{name:'New York',exact:true}).click();
