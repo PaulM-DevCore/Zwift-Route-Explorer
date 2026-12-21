@@ -2,8 +2,15 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c2024">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Zwift Route Explorer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Zwift Route Explorer</title>
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -25,6 +32,7 @@
   <div id="list" aria-label="Route results"></div>
  </aside>
  <section id="detail" aria-label="Selected route"></section>
+ <section id="progress" aria-label="My Zwift Progress" hidden></section>
 </main>
 <dialog id="modal" aria-labelledby="modalTitle"></dialog><div id="notice" role="status"></div>
 </body></html>
