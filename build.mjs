@@ -13,7 +13,7 @@ const save=(f,d)=>fs.writeFileSync('dist/'+f,typeof d==='string'?d:JSON.stringif
 fs.copyFileSync('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2','dist/inter.woff2');
 save('credits.txt',['zwift-data','lucide-static','@fontsource-variable/inter','d3-contour','d3-array','internmap'].map(name=>name+'\n'+fs.readFileSync('node_modules/'+name+'/LICENSE','utf8')).join('\n\n'));
 const icons={};
-for(const k of 'bike bookmark check circle-check search globe chevron-down sliders-horizontal arrow-up-down mountain route timer flag maximize minimize plus minus locate layers external-link x arrow-left info map map-pin footprints compass zap chart-column'.split(' ')){
+for(const k of 'bike bookmark check circle circle-check search globe chevron-down sliders-horizontal arrow-up-down mountain route timer flag maximize minimize plus minus locate layers external-link x arrow-left info map map-pin footprints compass zap chart-column'.split(' ')){
  icons[k]=fs.readFileSync('node_modules/lucide-static/icons/'+k+'.svg','utf8').split(/<svg[^>]*>/)[1].split('</svg>')[0].trim();
 }
 const cat=[],ww={};

@@ -51,13 +51,15 @@ aside{display:flex;min-height:0;flex-direction:column;border-right:1px solid var
 .selected .thumb{color:var(--bright);background:#ffe6d5}
 .namebox{flex:1;min-width:0;overflow-wrap:anywhere}
 .namebox strong{display:flex;align-items:center;gap:5px;font-size:1.01rem;letter-spacing:-.033em;line-height:1.22;font-weight:690}
-.namebox strong svg{color:#108062;width:16px;height:16px}
 .world{color:var(--muted);font-size:.82rem;font-weight:470;display:block;margin-top:4px}
 .rowData{gap:16px;font-weight:580;font-size:.84rem;margin-top:9px;font-variant-numeric:tabular-nums}
 .rowData span{display:flex;gap:5px;align-items:center;white-space:nowrap}
 .rowData svg{width:16px;height:16px;color:#66737e}
-.book{align-self:flex-start;height:45px;width:44px;flex:none;margin:10px 9px 0 2px;color:#75838e}
-.book.saved,.iconBtn.saved{color:var(--bright)}
+.rowActions{align-self:stretch;display:flex;flex-direction:column;justify-content:center;width:44px;flex:none;margin:0 9px 0 2px}
+.rowActions button{height:44px;width:100%;flex:none;color:#75838e}
+.rowActions .ico{width:20px;height:20px}
+.rowActions .complete.done{color:#108062}
+.rowActions .book.saved,.iconBtn.saved{color:var(--bright)}
 .saved svg{fill:currentColor}
 .blank{text-align:center;color:var(--muted);padding:50px 24px;line-height:1.6}
 .blank strong{display:block;color:var(--ink);margin:0 0 8px}.blank button{margin:15px auto}
@@ -139,7 +141,7 @@ dialog::backdrop{background:#0b17295e;backdrop-filter:blur(2px)}
  main{grid-template-columns:344px minmax(0,1fr)}
  header{gap:36px}nav{gap:23px}
  .finder{padding:17px 14px 0}#filters{gap:5px}#filters button{font-size:.785rem;padding:0 6px}
- .pick{gap:12px;padding:15px 0 15px 15px}.thumb{width:59px;height:59px}.book{margin-right:3px;width:40px}
+ .pick{gap:12px;padding:15px 0 15px 15px}.thumb{width:59px;height:59px}.rowActions{margin-right:3px;width:40px}
  .title{gap:11px}.title .boxed{font-size:.823rem;padding:0 11px}.stat+.stat{padding-left:12px}
  .stat span{font-size:.797rem}.stat span svg:first-child{display:none}
  .map{min-height:280px}.graphNumbers{gap:10px}
@@ -175,9 +177,9 @@ dialog::backdrop{background:#0b17295e;backdrop-filter:blur(2px)}
  .plotHead{margin-top:18px;gap:7px;margin-bottom:12px}.plotHead h2{font-size:1rem}.graphNumbers{font-size:.78rem;gap:11px}
  .graph{height:139px}.finder{padding:13px 16px 0}
  #filters{gap:7px}#filters button{font-size:.82rem;height:39px;padding:0 7px}.resultsBar{height:47px}
- .pick{padding:16px 0 16px 16px;gap:15px}.book{margin-right:8px;width:45px}.thumb{width:62px;height:62px}
+ .pick{padding:16px 0 16px 16px;gap:15px}.rowActions{margin-right:8px;width:44px}.thumb{width:62px;height:62px}
 }
-@media(max-width:370px){#filters{gap:4px}#filters button{padding:0 4px;font-size:.74rem}.finder{padding-inline:10px}.book{width:35px}.thumb{width:51px;height:51px}nav button{font-size:.8rem}.pick{gap:10px;padding-left:11px}.rowData{gap:10px}}
+@media(max-width:370px){#filters{gap:4px}#filters button{padding:0 4px;font-size:.74rem}.finder{padding-inline:10px}.rowActions{margin-right:3px}.thumb{width:51px;height:51px}nav button{font-size:.8rem}.pick{gap:10px;padding-left:11px}.rowData{gap:10px}}
 @media(max-width:350px){.logo{font-size:1.2rem;gap:6px;letter-spacing:-1px}.logo img{width:27px}}
 
 /* Backup actions and explicit map attribution. */
@@ -296,8 +298,8 @@ body.progressOpen aside,body.progressOpen #detail{display:none}
  .thumb{background:#283438;color:#a7d1cf}
  .thumb svg.ico{color:var(--secondary)}
  .selected .thumb{background:#4c3024;color:var(--bright)}
- .namebox strong svg,.worldPercent.finished{color:var(--green)}
- .rowData svg,.book,.stat span svg,.stat small,.graphNumbers b{color:var(--secondary)}
+ .rowActions .complete.done,.worldPercent.finished{color:var(--green)}
+ .rowData svg,.rowActions button,.stat span svg,.stat small,.graphNumbers b{color:var(--secondary)}
  .boxed.done{color:var(--green);background:#203e35;border-color:#427f6b}
  .solid{background:#e5eaee;color:#19222b}
  .map{background:#26332c;border-color:#414f47}
