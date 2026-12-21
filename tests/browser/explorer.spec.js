@@ -104,6 +104,37 @@ test('complete and undo from the route list without opening a ride',async({page}
  await expect(row).toHaveCount(0);
 });
 
+test('clear search restores filtered results without resetting other options',async({page})=>{
+ const query=page.locator('#query'),clear=page.getByRole('button',{name:'Clear search',exact:true});
+ await expect(clear).toBeHidden();
+ await page.locator('#filter-w').click();
+ await page.getByRole('button',{name:'New York',exact:true}).click();
+ await page.locator('#sort').click();
+ await page.getByRole('button',{name:'Shortest',exact:true}).click();
+ const count=await page.locator('#count').innerText();
+ await query.fill('Lady Liberty');
+ await expect(clear).toBeVisible();
+ await expect(page.locator('#row-lady-liberty')).toBeVisible();
+ await clear.click();
+ await expect(query).toHaveValue('');
+ await expect(query).toBeFocused();
+ await expect(clear).toBeHidden();
+ await expect(page.locator('#filter-w')).toContainText('New York');
+ await expect(page.locator('#sort')).toContainText('Shortest');
+ await expect(page.locator('#count')).toHaveText(count);
+ await page.emulateMedia({colorScheme:'dark'});
+ await query.fill('not-a-route-1234567890');
+ await expect(clear).toBeVisible();
+ await expect(page.getByText('No routes match')).toBeVisible();
+ await clear.click();
+ await expect(page.locator('#count')).toHaveText(count);
+ await query.fill('Lady Liberty');
+ await page.locator('#reset').click();
+ await expect(clear).toBeHidden();
+ await expect(query).toHaveValue('');
+ await expect(page.locator('#sort')).toContainText('Featured');
+});
+
 test('world, cycling and distance filter controls',async({page})=>{
  await page.locator('#filter-w').click();
  await page.getByRole('button',{name:'New York',exact:true}).click();
