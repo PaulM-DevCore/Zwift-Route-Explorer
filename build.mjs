@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
+import path from 'node:path';
 import {routes,worlds,segments} from 'zwift-data';
 import {routes as tracks, segments as hills} from 'zwift-data/streams';
 import {contours} from 'd3-contour';
@@ -11,7 +13,7 @@ const save=(f,d)=>fs.writeFileSync('dist/'+f,typeof d==='string'?d:JSON.stringif
 fs.copyFileSync('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2','dist/inter.woff2');
 save('credits.txt',['zwift-data','lucide-static','@fontsource-variable/inter','d3-contour','d3-array','internmap'].map(name=>name+'\n'+fs.readFileSync('node_modules/'+name+'/LICENSE','utf8')).join('\n\n'));
 const icons={};
-for(const k of 'bike bookmark check circle-check search globe chevron-down sliders-horizontal arrow-up-down mountain route timer flag maximize minimize plus minus locate layers external-link x arrow-left info map map-pin footprints compass zap'.split(' ')){
+for(const k of 'bike bookmark check circle-check search globe chevron-down sliders-horizontal arrow-up-down mountain route timer flag maximize minimize plus minus locate layers external-link x arrow-left info map map-pin footprints compass zap chart-column'.split(' ')){
  icons[k]=fs.readFileSync('node_modules/lucide-static/icons/'+k+'.svg','utf8').split(/<svg[^>]*>/)[1].split('</svg>')[0].trim();
 }
 const cat=[],ww={};
@@ -109,3 +111,16 @@ const catalogueVersion=JSON.parse(fs.readFileSync('node_modules/zwift-data/packa
 save('catalogue.js','export const {icons,worlds,routes,catalogueVersion}='+JSON.stringify({icons,worlds:ww,routes:cat,catalogueVersion})+';');
 console.log(cat.length,'routes',cat.filter(r=>r.thumb).length,'maps',cat.filter(r=>!r.run).length,'cycling routes');
 
+
+// A deterministic fingerprint makes a new service worker on every site/data change.
+const hash=createHash('sha256');
+function fingerprint(dir){
+ for(const item of fs.readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){
+  const full=path.join(dir,item.name);
+  if(item.isDirectory())fingerprint(full);
+  else{hash.update(full);hash.update(fs.readFileSync(full))}
+ }
+}
+fingerprint('dist');
+const version=hash.digest('hex').slice(0,20);
+save('sw.js',fs.readFileSync('dist/sw.js','utf8').replaceAll('__BUILD_VERSION__',version));

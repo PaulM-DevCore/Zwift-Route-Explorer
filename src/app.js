@@ -3,6 +3,8 @@ import {displayTrack} from './map.js';
 import {defaults, readPreferences, writePreferences, createBackup, parseBackup, mergeBackup} from './preferences.js';
 import {prepareRoutes, blank, sorts, filterRoutes} from './filters.js';
 import {routeURL, routeFromURL} from './navigation.js';
+import {summariseProgress,progressActivities} from './progress.js';
+import {setupWebApp,isInstalled} from './pwa.js';
 const routes=prepareRoutes(catalogueRoutes, worlds);
 const $=id=>document.getElementById(id),modal=$('modal'),detail=$('detail'),list=$('list'),phone=matchMedia('(max-width:760px)');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -18,25 +20,50 @@ const km=()=>miles?'mi':'km',metres=()=>miles?'ft':'m',factor=()=>miles?1/1.6093
 const dist=(v,dp=1)=>(v*factor()).toFixed(dp),ht=v=>Math.round(v*(miles?3.28084:1)),fmt=v=>v.toLocaleString('en-AU'),gain=v=>fmt(ht(v))+' '+metres(),len=v=>dist(v)+' '+km();
 const byId=new Map(routes.map(r=>[r.k,r]));
 let f=blank(),view='all',order='Featured',results=[],current,cleanup,revision=0;
-const tabs={all:['compass','Explore'],saved:['bookmark','Saved'],done:['circle-check','Completed']};
+const tabs={all:['compass','Explore'],saved:['bookmark','Saved'],done:['circle-check','Completed'],progress:['chart-column','Progress']};
+let progressActivity='bike',webAppState='checking';
+const webAppStatus=()=>({
+ checking:'Checking offline availability…',installing:'Preparing the app for offline use…',
+ ready:'Offline ready: the catalogue and maps opened while this status is ready are available offline.',
+ update:'An update is ready. Close all Explorer tabs and app windows, then reopen to use it.',
+ unavailable:'Offline support is not available in this browser.'
+})[webAppState];
+setupWebApp(state=>{
+ webAppState=state;
+ if($('webAppStatus'))$('webAppStatus').textContent=webAppStatus();
+});
 function openPanel(title,content){
  modal.innerHTML=`<div class="dhead"><h2 id="modalTitle">${esc(title)}</h2><button id="dismiss" aria-label="Close">${ico('x')}</button></div><div class="content">${content}</div>`;
  $('dismiss').onclick=()=>modal.close();modal.showModal();modal.scrollTop=0
 }
 modal.onclick=e=>{if(e.target===modal){let b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)modal.close()}};
 function refresh(){
- renderList();list.scrollTop=0;
+ renderList();
+ if(view==='progress')return;
+ list.scrollTop=0;
  if(!current||!results.includes(current)){select(results[0],false);history.replaceState(null,'',routeURL(location))}
 }
 function reset(){f=blank();$('query').value='';order='Featured';refresh()}
-function switchView(v){view=v;document.body.classList.remove('detailOpen');history.replaceState(null,'',routeURL(location));current=null;reset()}
+function switchView(v){
+ view=v;document.body.classList.remove('detailOpen');
+ document.body.classList.toggle('progressOpen',v==='progress');
+ $('progress').hidden=v!=='progress';
+ history.replaceState(null,'',routeURL(location,v==='progress'?'progress':''));
+ cleanup?.();cleanup=null;revision++;current=null;
+ if(v==='progress'){detail.replaceChildren();renderList();$('progress').scrollTop=0;return}
+ reset();
+}
 $('home').onclick=e=>{e.preventDefault();switchView('all')};
 $('reset').onclick=reset;
 $('query').oninput=refresh;
-$('units').onclick=()=>{miles=!miles;prefs.miles=miles;f.d=f.e=null;persist();refresh();select(current,false);notify(miles?'Miles and feet':'Kilometres and metres')};
+$('units').onclick=()=>{miles=!miles;prefs.miles=miles;f.d=f.e=null;persist();refresh();if(view!=='progress'&&current)select(current,false);notify(miles?'Miles and feet':'Kilometres and metres')};
 $('about').onclick=()=>openSettings();
 function openSettings(){
- openPanel('Settings & about',`<h3>Your ride progress</h3><p>Export your saved routes, completed rides and settings to a JSON file. Importing merges ride progress and restores settings from the backup.</p>
+ openPanel('Settings & about',`<h3>${isInstalled()?'Installed web app':'Install on iPhone or iPad'}</h3>
+ <p>${isInstalled()?'You are using Zwift Route Explorer in its own app window.':'In Safari, open the Share menu, choose Add to Home Screen, turn on Open as Web App and tap Add.'}</p>
+ <p id="webAppStatus" class="webAppStatus" role="status">${esc(webAppStatus())}</p>
+ <h3>Appearance</h3><p>Light and dark mode automatically follow your device’s display settings.</p>
+ <h3>Your ride progress</h3><p>Export your saved routes, completed rides and settings to a JSON file. Importing merges ride progress and restores settings from the backup. If your installed app opens with no progress, import a Safari backup.</p>
  <div class="backupActions"><button class="boxed" id="exportBackup">Export backup</button><button class="boxed" id="importBackup">Import backup</button><input id="backupFile" type="file" accept=".json,application/json" hidden></div>
  <p id="backupStatus" role="status" aria-live="polite"></p>
  <h3>About Zwift Route Explorer</h3><p>Explore ${routes.length} Zwift routes across ${Object.keys(worlds).length} worlds, including ${routes.filter(r=>!r.run).length} cycling routes. Search by route, world or segment.</p>
@@ -59,7 +86,7 @@ function openSettings(){
    const imported=parseBackup(await file.text());
    if(!modal.open||!status.isConnected)return;
    prefs=mergeBackup(prefs,imported);miles=prefs.miles;f.d=f.e=null;persist();
-   refresh();select(current,false);
+   refresh();if(view!=='progress'&&current)select(current,false);
    status.textContent='Backup imported. Saved and completed rides have been merged.';
   }catch(err){status.textContent='Could not import backup: '+err.message}
   finally{fileInput.value=''}
@@ -82,10 +109,51 @@ function extra(){
  $('clear').onclick=()=>{modal.close();reset()};
  $('apply').onclick=()=>{f.sport=$('sport').value;for(const k of Object.keys(opts))f[k]=$('opt-'+k).checked;modal.close();refresh()}
 }
+function renderProgress(){
+ const data=summariseProgress(routes,worlds,prefs,progressActivity);
+ const pct=value=>Number((value*100).toFixed(1)).toLocaleString('en-AU');
+ const meter=(done,total,label)=>`<progress class="completionMeter" value="${done}" max="${Math.max(total,1)}" aria-label="${esc(label)}"></progress>`;
+ const metric=(icon,label,value,id)=>`<div class="progressMetric"><span>${ico(icon)}${label}</span><strong id="${id}">${value}</strong></div>`;
+ $('progress').innerHTML=`<div class="progressInner">
+  <div class="progressHeading"><div><h1>My Zwift Progress</h1></div>
+  <label class="progressActivity">Activity<select id="progressActivity" aria-label="Progress activity">${Object.entries(progressActivities).map(([key,label])=>`<option value="${key}" ${key===progressActivity?'selected':''}>${label}</option>`).join('')}</select></label></div>
+  <section class="progressHero" aria-label="Overall route completion">
+   <div class="progressHeroTop"><div><span class="progressLabel">${ico('circle-check')} Routes completed</span><div class="progressScore"><strong id="progressDone">${data.done}</strong><span> / ${data.total}</span></div></div><span class="progressPercent" id="progressPercent">${pct(data.fraction)}%</span></div>
+   ${meter(data.done,data.total,'Overall route completion')}
+   <div class="progressHeroBottom"><span>${data.remaining} routes remaining</span><button class="solid" id="nextChallenge" ${data.remaining?'':'disabled'}>${ico('compass')} Explore remaining routes</button></div>
+  </section>
+  <div class="progressMetrics">
+   ${metric('route','Route distance',fmt(Math.round(data.distance*factor()))+' '+km(),'progressDistance')}
+   ${metric('mountain','Route climbing',gain(data.elevation),'progressElevation')}
+   ${metric('bookmark','Saved to ride',data.savedRemaining,'progressSaved')}
+   ${metric('globe','Worlds complete',data.worldsComplete+' / '+data.worlds.length,'progressWorlds')}
+  </div>
+  <p class="progressNote">Distance and climbing are catalogue totals for distinct completed routes, excluding lead-ins; not actual ride statistics. Progress is marked manually.</p>
+  <div class="progressSectionTitle"><h2>Progress by world</h2><span>${data.worlds.length} worlds</span></div>
+  <div class="progressWorldGrid">${data.worlds.map(w=>`<article class="progressWorld"><div class="progressWorldTop"><h3>${esc(w.name)}</h3><span class="worldPercent ${w.remaining?'':'finished'}">${w.remaining?pct(w.fraction)+'%':ico('check')+' Complete'}</span></div>
+   <span class="worldCount"><strong>${w.done}</strong> / ${w.total} ${w.total===1?'route':'routes'} completed</span>
+   ${meter(w.done,w.total,w.name+' completion')}
+   <button class="worldExplore" data-progress-world="${esc(w.id)}">${w.remaining?w.remaining+' remaining':'View routes'} ${ico('arrow-left')}</button></article>`).join('')}</div>
+  <div class="progressFooter"><button class="boxed" id="progressSettings">${ico('info')} Backup & install app</button><span>Your progress is stored on this device.</span></div>
+ </div>`;
+ $('progressActivity').onchange=e=>{progressActivity=e.target.value;renderProgress();$('progressActivity').focus()};
+ $('nextChallenge').onclick=()=>exploreProgress('',true);
+ $('progress').querySelectorAll('[data-progress-world]').forEach(button=>button.onclick=()=>{
+  const world=data.worlds.find(w=>w.id===button.dataset.progressWorld);
+  exploreProgress(world.id,world.remaining>0);
+ });
+ $('progressSettings').onclick=openSettings;
+}
+function exploreProgress(world,remaining){
+ switchView('all');
+ f.w=world;f.sport=progressActivity==='all'?'':progressActivity;f.hide=remaining;
+ refresh();
+}
 function renderList(){
  $('units').textContent=km().toUpperCase();
  $('tabs').innerHTML=Object.entries(tabs).map(([k,[icon,title]])=>`<button class="${view===k?'active':''}" aria-pressed="${view===k}" data-view="${k}">${ico(icon)}${title}</button>`).join('');
  $('tabs').querySelectorAll('button').forEach(el=>el.onclick=()=>switchView(el.dataset.view));
+ if(view==='progress'){renderProgress();return}
  $('filters').innerHTML=[['w',worlds[f.w]||'World'],['d','Distance'],['e','Elevation'],['other','More filters']].map(([k,label],i)=>`<button id="filter-${k}" class="${(i===3?f.free||f.hide||f.maps||f.sport:f[k])?'on':''}" aria-label="${esc(label)}">${i===3?ico('sliders-horizontal'):`<span>${esc(label)}</span>${ico('chevron-down')}`}</button>`).join('');
  $('filter-w').onclick=()=>choices('World',[['','All worlds'],...Object.entries(worlds).sort((a,b)=>a[1].localeCompare(b[1]))],f.w,v=>f.w=v,true);
  $('filter-d').onclick=()=>rangeFilter('d');$('filter-e').onclick=()=>rangeFilter('e');$('filter-other').onclick=extra;
@@ -134,6 +202,8 @@ function backToList(){
  if(!results.includes(current))select(results[0],false)
 }
 addEventListener('popstate',()=>{
+ if(location.hash==='#progress'){switchView('progress');return}
+ if(view==='progress'){view='all';document.body.classList.remove('progressOpen');$('progress').hidden=true;f=blank();$('query').value='';renderList()}
  const r=routeFromURL(location,byId);
  if(!r)return backToList();
  if(!results.includes(r)){view='all';f=blank();$('query').value='';renderList()}
@@ -172,11 +242,14 @@ async function select(r,go){
   if(rev===revision)cleanup=displayTrack(r,p,w,{$,ico,esc,modal,prefs,persist,openPanel,miles,km,metres,ht,gain,len,dist})
  }catch(err){
   if(rev!==revision)return;console.error(err);
-  $('map').innerHTML='<div class="loading"><strong>Couldn’t load the track</strong><button class="boxed" id="retry">Retry</button></div>';$('retry').onclick=()=>select(r,false)
+  $('map').innerHTML='<div class="loading"><strong>Couldn’t load the track</strong><span>Check your internet connection. Offline maps are available for previously opened routes.</span><button class="boxed" id="retry">Retry</button></div>';$('retry').onclick=()=>select(r,false)
  }
 }
-const first=routeFromURL(location,byId);
-if(first&&phone.matches)document.body.classList.add('detailOpen');
-renderList();select(first||results[0],false);
-if(first&&!phone.matches)$('row-'+first.k)?.scrollIntoView({block:'nearest'});
+if(location.hash==='#progress')switchView('progress');
+else{
+ const first=routeFromURL(location,byId);
+ if(first&&phone.matches)document.body.classList.add('detailOpen');
+ renderList();select(first||results[0],false);
+ if(first&&!phone.matches)$('row-'+first.k)?.scrollIntoView({block:'nearest'});
+}
 
