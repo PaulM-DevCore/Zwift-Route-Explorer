@@ -12,6 +12,10 @@ header{height:var(--head);flex:none;display:flex;align-items:center;gap:clamp(38
 .logo{color:#131e27;display:flex;align-items:center;text-decoration:none;letter-spacing:-1.45px;font-size:1.55rem;font-weight:850;white-space:nowrap;gap:9px}
 .logo img{width:39px}
 nav,.prefs,.actions,.resultsBar,#filters,.search,.meta,.title,.stat span,.plotHead,.rowData,.graphNumbers{display:flex;align-items:center}
+.updateBanner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 16px;background:var(--pale);border-bottom:1px solid var(--line);flex:none;font-size:.88rem;font-weight:650}
+.updateBanner .solid{height:40px;background:var(--bright);color:#19222b;flex:none}
+.updateBanner .solid:hover{background:#ff946a}
+.updateBanner button:disabled,#settingsUpdate:disabled,#checkUpdate:disabled{opacity:.65;cursor:default}
 nav{align-self:stretch;gap:32px}
 nav button{height:100%;border-radius:0;color:var(--muted);position:relative;gap:8px;font-size:.93rem;font-weight:600}
 nav button.active{color:var(--orange)}

@@ -24,7 +24,7 @@ A free, independent route browser for phone, tablet and desktop. No installation
 3. Turn on **Open as Web App** if offered and tap **Add**.
 4. Launch Zwift Route Explorer using its new home-screen icon.
 
-No App Store, iTunes or developer membership is needed. The Progressive Web App uses a manifest, platform icons and a scoped service worker. After offline support is ready, the catalogue and previously opened maps can be used offline. Maps not yet cached require internet; the cache can be cleared by the browser or operating system. New versions activate when all Explorer tabs/app windows are closed and the app is reopened.
+No App Store, iTunes or developer membership is needed. The Progressive Web App uses a manifest, platform icons and a scoped service worker. After offline support is ready, the catalogue and previously opened maps can be used offline. Maps not yet cached require internet; the cache can be cleared by the browser or operating system. The app checks for updates on launch, when returning to the foreground and periodically while open. When a release is ready, tap **Update now** in the banner or use **Settings & about → Check for updates**. Open Explorer tabs reload to use the new shell; saved routes, completion history and settings are preserved. The first upgrade from the older offline cache may require a normal refresh once. Don't clear app or browser data to update.
 
 Progress stays local to the browser or installed app. If the installed app does not share your existing Safari data, export a JSON backup in Safari before installing and import it using Settings & about in the home-screen app. This is not cross-device automatic synchronisation.
 

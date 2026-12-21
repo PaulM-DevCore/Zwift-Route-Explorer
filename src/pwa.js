@@ -1,29 +1,73 @@
-/** Service-worker registration and install/update status. No accounts or new permissions. */
+/** Service-worker installation, update discovery and safe in-app activation. */
 export const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
 
+const ACTIVATE='EXPLORER_UPDATE_ACTIVATE';
+const CHECK_INTERVAL=60_000;
+const FOCUS_INTERVAL=30_000;
+
 export function setupWebApp(onState){
- if(!('serviceWorker' in navigator)){
-  onState('unavailable');
-  return;
+ const sw=navigator.serviceWorker;
+ let registration,checking=false,applying=false,lastCheck=0,activationTimer;
+ let controller=sw?.controller;
+ const api={check,apply};
+ if(!sw){onState('unavailable');return api}
+
+ function report(){
+  if(applying)onState('updating');
+  else if(registration?.waiting&&sw.controller)onState('update');
+  else if(registration?.active&&registration.installing&&registration.installing.state!=='redundant')onState('downloading');
+  else if(registration?.active)onState('ready');
+  else if(registration?.installing&&registration.installing.state!=='redundant')onState('installing');
+  else if(registration)onState('unavailable');
  }
- navigator.serviceWorker.register('./sw.js').then(registration=>{
-  const report=()=>{
-   if(registration.waiting&&navigator.serviceWorker.controller)onState('update');
-   else if(registration.active)onState('ready');
-   else if(registration.installing?.state==='redundant'||(!registration.installing&&!registration.waiting))onState('unavailable');
-   else onState('installing');
-  };
-  const watch=worker=>worker?.addEventListener('statechange',report);
-  watch(registration.installing);
-  registration.addEventListener('updatefound',()=>{watch(registration.installing);report()});
-  navigator.serviceWorker.addEventListener('controllerchange',report);
+ const watched=new WeakSet();
+ function watch(worker){
+  if(!worker||watched.has(worker))return;
+  watched.add(worker);worker.addEventListener('statechange',report);
+ }
+
+ async function check(){
+  if(!registration||checking||applying)return false;
+  checking=true;lastCheck=Date.now();
+  try{await registration.update();watch(registration.installing);report();return true}
+  catch{report();return false}
+  finally{checking=false}
+ }
+ function apply(){
+  const waiting=registration?.waiting;
+  if(!waiting||applying)return false;
+  applying=true;report();
+  try{
+   waiting.postMessage({type:ACTIVATE});
+   // If activation cannot finish, show the available update again for retry.
+   activationTimer=setTimeout(()=>{applying=false;report()},20_000);
+   return true;
+  }catch{applying=false;report();return false}
+ }
+
+ sw.addEventListener('controllerchange',()=>{
+  const next=sw.controller;
+  // First installation needs no reload. A replacement must load its complete
+  // app shell before making further requests. Persistent progress is untouched.
+  if(next&&controller&&next!==controller){
+   clearTimeout(activationTimer);location.reload();return;
+  }
+  controller=next;report();
+ });
+ sw.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+  registration=reg;
+  watch(reg.installing);watch(reg.waiting);
+  reg.addEventListener('updatefound',()=>{watch(reg.installing);report()});
   report();
-  // An installed app may remain open for days. Check again when it returns to the foreground.
-  let lastCheck=Date.now();
-  document.addEventListener('visibilitychange',()=>{
-   if(document.visibilityState==='visible'&&Date.now()-lastCheck>60*60*1000){
-    lastCheck=Date.now(); registration.update().catch(()=>{});
-   }
-  });
+  void check();
  }).catch(()=>onState('unavailable'));
+
+ const checkOnReturn=()=>{
+  if(document.visibilityState==='visible'&&Date.now()-lastCheck>=FOCUS_INTERVAL)void check();
+ };
+ document.addEventListener('visibilitychange',checkOnReturn);
+ window.addEventListener('focus',checkOnReturn);
+ window.addEventListener('online',()=>void check());
+ setInterval(checkOnReturn,CHECK_INTERVAL);
+ return api;
 }

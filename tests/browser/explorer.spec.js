@@ -205,6 +205,8 @@ test('install metadata and settings instructions are available',async({page,requ
  expect((await request.get(new URL('apple-touch-icon.png',manifestUrl).href)).ok()).toBe(true);
  await page.getByRole('button',{name:'Settings and about'}).click();
  await expect(page.getByRole('heading',{name:'Install on iPhone or iPad'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Check for updates'})).toBeVisible();
+ await expect(page.locator('#settingsUpdate')).toBeHidden();
  await expect(page.getByText(/Add to Home Screen, turn on Open as Web App/)).toBeVisible();
 });
 
