@@ -3,13 +3,17 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "zwift-data": "2.2.1",
     "@fontsource-variable/inter": "5.2.8",
     "d3-contour": "4.0.2",
-    "lucide-static": "0.552.0"
+    "lucide-static": "0.552.0",
+    "zwift-data": "2.2.1"
   },
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --check src/app.js && node --check src/map.js && node check.mjs"
+    "test": "node --check src/app.js && node --check src/map.js && node check.mjs && node --test tests/logic.test.js",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
   }
 }

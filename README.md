@@ -1,86 +1,69 @@
-# 🚴 Zwift Route Explorer
+# Zwift Route Explorer
 
-**Explore Zwift routes, discover new challenges and plan your next ride.**
+Explore Zwift routes, discover new challenges and plan your next ride.
 
-🌐 **[Launch Zwift Route Explorer](https://paulm-devcore.github.io/Zwift-Route-Explorer/)**
+**[Launch Zwift Route Explorer](https://paulm-devcore.github.io/Zwift-Route-Explorer/)**
 
-Zwift Route Explorer is a free, independent route browser designed to help Zwift cyclists explore routes and plan their rides.
+A free, independent route browser for phone, tablet and desktop. No installation, account or API key is required.
 
-Accessible from your phone, tablet or desktop, with no Zwift login, API key or database required.
+## Features
 
-## 🚴 Plan a Ride
+- Search route names, worlds and segments; filter by activity, distance, elevation, event availability, maps and completed routes.
+- Explore interactive maps and elevation profiles. Drag across the elevation chart to see your position; pinch or use map buttons to zoom. The chequered marker is the finish. A single marker denotes the start/finish of a loop when the endpoints are nearby.
+- View distance, climbing, lead-in and estimated ride time. Tap **Est. time** to change your average speed. The estimate includes the lead-in.
+- Bookmark routes and mark them completed manually. Your ride progress, speed, units and map settings are stored in this browser.
+- Use **Settings & about** (the information button) to export a JSON backup and import it on another browser or device. Import merges saved and completed route IDs and restores the backup's other settings. Keep copies somewhere safe; clearing browser data removes local progress.
+- Switch between kilometres/metres and miles/feet. Changing units clears distance and elevation range filters to avoid ambiguous converted ranges.
 
-Explore available Zwift routes and find your next cycling adventure.
+## Catalogue and maps
 
-### Features
+The reviewed December 2026 snapshot of [zwift-data 2.2.1](https://github.com/andipaetzold/zwift-data) contains 380 entries across 12 worlds (317 cycling routes, 63 running-only). It provides 365 track streams; routes without available tracks display catalogue statistics instead. Rotating Climb Portal climbs may add extra distance and elevation.
 
-- 🗺️ **Interactive Route Maps** - Explore routes visually.
-- 🔎 **Search Routes** - Quickly find routes by name.
-- 🌍 **Explore Zwift Worlds** - Browse routes across different Zwift worlds.
-- ⛰️ **Elevation Profiles** - Understand the climbs and terrain.
-- 📏 **Route Information** - View distance, elevation gain and route details.
-- 🎯 **Route Discovery** - Find routes that suit your next ride.
-- 📱 **Mobile Friendly** - Use the explorer on your phone, tablet or computer.
+The current installed catalogue version and counts appear in **Settings & about** and the build output, so new releases do not require editing those figures in the interface.
 
-## 🌐 Open the Explorer
+The builder simplifies supplied track coordinates for display and aligns the distance axis with the listed length. Background relief is illustrative, not surveyed terrain. White lines show nearby route tracks and labels include segments on those roads. Follow the orange line for the selected route.
 
-### [🚀 Launch Zwift Route Explorer](https://paulm-devcore.github.io/Zwift-Route-Explorer/)
-
-No installation or account required.
-
-## 🔄 Updates
-
-Zwift Route Explorer is hosted using GitHub Pages.
-
-Updates are automatically published through GitHub Actions when changes are committed to the main branch.
-
-## ⚙️ Technology
-
-Built using:
-
-- JavaScript
-- Node.js
-- zwift-data
-- D3 Contour
-- Lucide Icons
-- GitHub Pages
-
-## ⚠️ Disclaimer
-
-Zwift Route Explorer is an independent project and is not affiliated with, endorsed by or officially connected to Zwift.
-
-Zwift and associated trademarks belong to their respective owners.
-
-- Search for a route, world or segment. Choose the sliders icon and set **Activity** to **Cycling** to see the 317 cycling routes.
-- Combine a world with distance and elevation filters. Hide event-only routes or rides you’ve already completed.
-- Select a route, then drag across its elevation profile to see your position on the map. Pinch to zoom or use the map buttons. The chequered marker is the finish. On loops it also marks the start.
-- Tap **Est. time** to set your average speed. The initial cycling estimate uses 28 km/h. The total includes the lead-in. The route figures show one lap or one trip from start to finish.
-- Use the bookmark and tick to save routes and log completions manually. This browser stores those lists, your speed, map settings and unit preference locally. Clearing site data removes them.
-
-## Catalogue
-
-The December 2026 snapshot of [zwift-data 2.2.1](https://github.com/andipaetzold/zwift-data) contains 380 entries across 12 worlds. Of these, 63 are running-only. The app generates maps and elevation profiles from the 365 available track streams. Three cycling routes and 12 running-only routes lack tracks and show their catalogue figures instead. Rotating Climb Portal climbs can add extra distance and elevation.
-
-The builder simplifies tracks for display and aligns their distance axis with the listed length. The background relief is illustrative. White lines show nearby routes, and labels can include segments on those roads. Use the orange line to follow the selected route. This is a static snapshot and has no live connection to Zwift.
+This is a static snapshot, not a live connection to Zwift or Strava. Accounts and cross-device automatic completion synchronisation are not implemented.
 
 ## Build and test
 
-Use Node.js 22 or newer with npm. The commands can run in a GitHub Codespace. Python 3 is only needed for the example preview server.
+Use Node.js 22 or newer and Python 3 for the local preview server.
 
 ```sh
 npm ci
 npm run build
 npm test
+npx playwright install chromium webkit
+npm run test:browser
+```
+
+To preview the app without running tests:
+
+```sh
 python3 -m http.server 8000 --directory dist
 ```
 
-Open the forwarded port 8000 in Codespaces or [localhost](http://localhost:8000/) on the development machine. Keep the port private. Serve the entire generated `dist/` directory over HTTP or HTTPS so the browser can fetch the JSON tracks. Opening the HTML directly as a local file will block those requests in most browsers.
+Open [localhost:8000](http://localhost:8000/) in a browser. In Codespaces, use the forwarded port and keep it private. Serve the entire generated `dist/` directory over HTTP or HTTPS; opening its HTML directly as a local file does not support the modules and data requests.
 
-- `src/index.html`, `src/style.css` and `src/app.js` contain the interface and browser-local preferences.
-- `src/map.js` draws the route map and interactive elevation profile.
-- `build.mjs` generates route data, thumbnails, road networks, terrain layers and third-party licence notices.
-- `check.mjs` checks coverage, unique route identifiers, track coordinates and distance alignment.
+## Source layout
 
-To update the catalogue, pin a newer version of `zwift-data`, rebuild and review coverage changes before updating the expected counts in the tests and documentation. Publishing the private app is separate from committing changes to GitHub.
+- `src/index.html`, `src/style.css` and `src/app.js`: interface and application controller.
+- `src/preferences.js`: validation, browser persistence and portable backups.
+- `src/filters.js`: independent route search, filtering and sorting.
+- `src/navigation.js`: host-independent hash route links.
+- `src/map.js`: route map and interactive elevation profile.
+- `build.mjs`: route data, thumbnails, road networks, illustrative terrain and third-party notices.
+- `check.mjs`: full upstream coverage and output validation, with regression floors based on the reviewed snapshot.
+- `tests/`: unit tests and automated desktop Chromium/iPhone WebKit browser tests.
 
-Data from zwift-data, icons from Lucide and the Inter font are bundled with their notices in `dist/credits.txt`. Zwift Ride Atlas is unaffiliated with Zwift.
+## Updates and publishing
+
+GitHub Actions builds and tests pull requests without deploying them. Commits to `main` are deployed to GitHub Pages only after the build, catalogue checks, unit tests and browser tests succeed. Enable GitHub Pages using GitHub Actions as the publishing source.
+
+A scheduled workflow checks the latest published `zwift-data` version weekly. Dependabot proposes npm and GitHub Actions dependency updates for review. When a new catalogue version is available, review the proposed changes, route counts, missing tracks and maps before merging. The tests compare the generated data to the pinned upstream package and guard against unexpectedly reduced coverage. Deliberate upstream removals require reviewing and adjusting the regression floors. Updates depend on availability in the independent data package; they are not a live scan of official Zwift releases.
+
+## Licence and credits
+
+The application's own source code uses the MIT licence; see [LICENSE](LICENSE). Third-party data and dependencies retain their respective licences. Notices for zwift-data, Lucide, the Inter font, D3 Contour and its dependencies are bundled in `dist/credits.txt`.
+
+Zwift Route Explorer is independent and is not affiliated with, endorsed by or officially connected to Zwift. Zwift trademarks belong to their respective owners.

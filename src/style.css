@@ -179,3 +179,10 @@ dialog::backdrop{background:#0b17295e;backdrop-filter:blur(2px)}
 }
 @media(max-width:370px){#filters{gap:4px}#filters button{padding:0 4px;font-size:.74rem}.finder{padding-inline:10px}.book{width:35px}.thumb{width:51px;height:51px}nav button{font-size:.8rem}.pick{gap:10px;padding-left:11px}.rowData{gap:10px}}
 @media(max-width:350px){.logo{font-size:1.2rem;gap:6px;letter-spacing:-1px}.logo img{width:27px}}
+
+/* Backup actions and explicit map attribution. */
+.backupActions{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.content h3{font-size:1rem;margin:0 0 10px}
+#backupStatus:not(:empty){font-weight:600}
+.mapTerrain{position:absolute;right:60px;bottom:13px;font-size:.69rem;color:#485d51;background:#ffffffdc;padding:3px 6px;border-radius:4px;pointer-events:none}
+@media(max-width:760px){.mapTerrain{right:52px;bottom:9px;font-size:.65rem}}

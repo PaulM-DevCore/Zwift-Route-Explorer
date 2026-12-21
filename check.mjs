@@ -1,20 +1,36 @@
 import fs from 'node:fs';
-import {runInNewContext} from 'node:vm';
 import assert from 'node:assert/strict';
+import {routes as upstream, worlds as upstreamWorlds} from 'zwift-data';
+import {routes as streams} from 'zwift-data/streams';
+import {routes,worlds,catalogueVersion} from './dist/catalogue.js';
+
 const read=f=>fs.readFileSync('dist/'+f,'utf8');
-const {routes,worlds}=runInNewContext(read('catalogue.js')+'({routes,worlds})');
-assert.equal(routes.length,380);
-assert.equal(Object.keys(worlds).length,12);
+const source = new Map(upstream.map(r => [r.slug,r]));
+assert.equal(catalogueVersion,JSON.parse(fs.readFileSync('node_modules/zwift-data/package.json','utf8')).version);
+assert.equal(routes.length, upstream.length, 'Every upstream route must be included');
+assert.equal(Object.keys(worlds).length, upstreamWorlds.length);
 assert.equal(new Set(routes.map(r=>r.k)).size,routes.length);
-assert.equal(routes.filter(r=>!r.run).length,317);
-assert.equal(routes.filter(r=>!!r.thumb).length,365);
-for(const w of Object.keys(worlds)){
- const world=JSON.parse(read('data/world-'+w+'.json'));
- assert(world.roadPath.length>0 && world.terrain.length>0 && world.span>0,w);
+assert.equal(routes.filter(r=>!r.run).length,upstream.filter(r=>r.sports.includes('cycling')).length);
+assert.equal(routes.filter(r=>!!r.thumb).length,upstream.filter(r=>streams[r.slug]).length);
+// Regression floors: intentional removals in a future data release need review.
+assert(routes.length>=380,'Catalogue coverage fell below the reviewed snapshot');
+assert(routes.filter(r=>!r.run).length>=317,'Cycling route coverage fell');
+assert(routes.filter(r=>!!r.thumb).length>=365,'Track coverage fell');
+for(const w of upstreamWorlds){
+ assert.equal(worlds[w.slug],w.name);
+ const world=JSON.parse(read('data/world-'+w.slug+'.json'));
+ assert(world.roadPath.length>0 && world.terrain.length>0 && world.span>0,w.slug);
 }
 for(const r of routes){
  assert(worlds[r.w] && r.d>0 && [r.d,r.e,r.l,r.g].every(Number.isFinite),r.k);
  assert(/^[a-z0-9-]+$/.test(r.k),r.k);
+ assert(source.has(r.k),r.k);
+ const original=source.get(r.k);
+ assert.equal(r.d,original.distance,r.k);
+ assert.equal(r.e,original.elevation,r.k);
+ assert.equal(r.w,original.world,r.k);
+ assert.equal(r.loop,original.lap,r.k);
+ assert.equal(Boolean(r.thumb),Boolean(streams[r.k]),r.k);
  if(r.guide)assert.equal(new URL(r.guide).protocol,'https:');
  if(!r.thumb)continue;
  const p=JSON.parse(read('data/'+r.k+'.json'));
@@ -22,4 +38,4 @@ for(const r of routes){
  assert(p.every((q,i)=>q.length===4 && q.every(Number.isFinite) && (!i||q[2]>=p[i-1][2])),r.k);
 }
 console.log('All catalogue, world, distance and track checks passed.');
-
+console.log(`zwift-data ${catalogueVersion}: ${routes.length} routes, ${routes.filter(r=>!r.run).length} cycling, ${routes.filter(r=>r.thumb).length} maps.`);

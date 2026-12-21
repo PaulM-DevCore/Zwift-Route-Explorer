@@ -1,11 +1,11 @@
 'use strict';
-function displayTrack(r,p,w){
+export function displayTrack(r,p,w,{$,ico,esc,modal,prefs,persist,openPanel,miles,km,metres,ht,gain,len,dist}){
  const map=$('map'),profile=$('profile');
  const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),zs=p.map(q=>q[3]),minX=Math.min(...xs),dx=Math.max(...xs)-minX,minY=Math.min(...ys),dy=Math.max(...ys)-minY,low=Math.min(...zs),high=Math.max(...zs),total=p.at(-1)[2];
  const btn=(id,i,name)=>`<button id="${id}" title="${name}" aria-label="${name}">${ico(i)}</button>`;
  map.innerHTML=`<canvas tabindex="0" aria-label="Map of ${esc(r.n)}. Use plus, minus or arrow keys to explore." id="track"></canvas>
  <button id="layers" aria-label="Map layers">${ico('layers')}Map${ico('chevron-down')}</button>
- ${btn('expand','maximize','Expand map')}<div id="zoom">${btn('zoomIn','plus','Zoom in')}${btn('zoomOut','minus','Zoom out')}${btn('fit','locate','Fit route')}</div><div id="scale"></div>`;
+ ${btn('expand','maximize','Expand map')}<div id="zoom">${btn('zoomIn','plus','Zoom in')}${btn('zoomOut','minus','Zoom out')}${btn('fit','locate','Fit route')}</div><div id="scale"></div><span class="mapTerrain" id="terrainNote">Illustrative terrain</span>`;
  profile.innerHTML=`<div class="plotHead"><h2>Elevation profile</h2><div class="graphNumbers"><span>Low <b>${gain(low)}</b></span><span>High <b>${gain(high)}</b></span></div></div><div class="graph"><canvas tabindex="0" role="slider" aria-label="Position on route" aria-valuemin="0" aria-valuemax="${total}" id="plot"></canvas><div id="tip" hidden></div></div>`;
  const track=$('track'),plot=$('plot'),tip=$('tip'),path=new Path2D('M'+p.map(q=>q.slice(0,2).join(' ')).join('L'));
  if(!w.paths){w.paths=w.terrain.map(([v,d])=>[v,new Path2D(d)]);w.roads=new Path2D(w.roadPath)}
@@ -48,7 +48,9 @@ function displayTrack(r,p,w){
   stroke(c,path,'#fff',(lw+3)/scale);c.shadowColor='transparent';stroke(c,path,'#fb5316',lw/scale);
   c.restore();
   let [x0,y0]=loc(p[0]),[xe,ye]=loc(p.at(-1));
-  const startFinish=Math.hypot(x0-xe,y0-ye)<30;
+  // Only identify a shared start/finish when the route is a loop and endpoints are geographically close.
+  // Screen zoom must not change the meaning of either marker.
+  const startFinish=r.loop && Math.hypot(p[0][0]-p.at(-1)[0],p[0][1]-p.at(-1)[1])<=30;
   function pin(x,y,isFinish){
    c.save();c.translate(x,y);c.shadowColor='#24332358';c.shadowBlur=4;c.shadowOffsetY=1;
    dot(c,0,0,10.5,'#152930','#fff',2.5);c.shadowColor='transparent';
@@ -63,7 +65,15 @@ function displayTrack(r,p,w){
    since=0;if(x<6||y<6||x>W-6||y>H-6||Math.hypot(x-x0,y-y0)<25)continue;
    c.save();c.translate(x,y);c.rotate(Math.atan2(y-y1,x-x1));c.lineWidth=1.8;c.strokeStyle='#fff';c.beginPath();c.moveTo(-2.5,-3);c.lineTo(1.4,0);c.lineTo(-2.5,3);c.stroke();c.restore()
   }
-  pin(x0,y0,startFinish);if(!startFinish)pin(xe,ye,true);
+  if(startFinish)pin(xe,ye,true);
+   else if(Math.hypot(x0-xe,y0-ye)<30){
+    // Separate overlapping markers, with leader lines pointing to the true endpoints.
+    for(const [x,y,offset,finish] of [[x0,y0,-16,false],[xe,ye,16,true]]){
+     c.beginPath();c.moveTo(x,y);c.lineTo(x+offset,y-13);c.strokeStyle='#152930';c.lineWidth=1.6;c.stroke();
+     pin(x+offset,y-13,finish);
+    }
+   }else{pin(x0,y0,false);pin(xe,ye,true)}
+   $('terrainNote').hidden=!layer.terrain;
   if(layer.labels){
    c.font='610 '+(W<500?11:12.5)+'px Inter, sans-serif';c.textAlign='center';c.textBaseline='middle';
    const ok=(x,y,m)=>x-m>5&&x+m<W-5&&y>14&&y<H-14&&!marks.some(([a,b,d,e])=>x+m+8>a&&x-m-8<a+d&&y+11>b&&y-11<b+e);
@@ -143,7 +153,7 @@ function displayTrack(r,p,w){
  };
  track.onpointerup=track.onlostpointercapture=track.onpointercancel=e=>pointers.delete(e.pointerId);
  $('layers').onclick=()=>{
-  openPanel('Map layers',`${Object.entries({terrain:'Illustrative terrain',roads:'Other routes',labels:'Segment names'}).map(([k,n])=>`<label class="toggle"><input type="checkbox" data-layer="${k}" ${layer[k]?'checked':''}>${n}</label>`).join('')}<p>The orange line follows the route track. Terrain is stylised. A chequered marker shows the finish. For loops it also marks the start.</p><button class="solid" id="ok">Done</button>`);
+  openPanel('Map layers',`${Object.entries({terrain:'Illustrative terrain',roads:'Other routes',labels:'Segment names'}).map(([k,n])=>`<label class="toggle"><input type="checkbox" data-layer="${k}" ${layer[k]?'checked':''}>${n}</label>`).join('')}<p>The orange line follows the route track. Terrain is stylised. A chequered marker shows the finish. On loops with nearby endpoints it also marks the start. Separate markers are connected to their positions if they overlap.</p><button class="solid" id="ok">Done</button>`);
   modal.querySelectorAll('[data-layer]').forEach(el=>el.onchange=()=>{layer[el.dataset.layer]=el.checked;prefs.layer=layer;persist();paintMap()});$('ok').onclick=()=>modal.close()
  };
  $('expand').onclick=()=>{
