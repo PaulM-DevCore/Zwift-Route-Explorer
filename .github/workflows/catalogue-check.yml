@@ -1,0 +1,34 @@
+name: Check for Zwift catalogue updates
+
+on:
+  schedule:
+    - cron: '0 22 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check package version
+        shell: bash
+        run: |
+          set -euo pipefail
+          current=$(node -p "require('./package.json').dependencies['zwift-data']")
+          latest=$(npm view zwift-data version)
+          {
+            echo "## Zwift catalogue check"
+            echo "Pinned version: $current"
+            echo "Latest published version: $latest"
+            if [ "$current" != "$latest" ]; then
+              echo "A catalogue update is available. Review the Dependabot PR and its coverage tests before merging."
+            else
+              echo "Catalogue package is up to date."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

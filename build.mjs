@@ -3,11 +3,13 @@ import {routes,worlds,segments} from 'zwift-data';
 import {routes as tracks, segments as hills} from 'zwift-data/streams';
 import {contours} from 'd3-contour';
 
+// Rebuild from a clean output directory so removed routes never linger.
+fs.rmSync('dist',{recursive:true,force:true});
 fs.mkdirSync('dist/data',{recursive:true});
 fs.cpSync('src','dist',{recursive:true});
 const save=(f,d)=>fs.writeFileSync('dist/'+f,typeof d==='string'?d:JSON.stringify(d));
 fs.copyFileSync('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2','dist/inter.woff2');
-save('credits.txt',['zwift-data','lucide-static','@fontsource-variable/inter'].map(name=>name+'\n'+fs.readFileSync('node_modules/'+name+'/LICENSE','utf8')).join('\n\n'));
+save('credits.txt',['zwift-data','lucide-static','@fontsource-variable/inter','d3-contour','d3-array','internmap'].map(name=>name+'\n'+fs.readFileSync('node_modules/'+name+'/LICENSE','utf8')).join('\n\n'));
 const icons={};
 for(const k of 'bike bookmark check circle-check search globe chevron-down sliders-horizontal arrow-up-down mountain route timer flag maximize minimize plus minus locate layers external-link x arrow-left info map map-pin footprints compass zap'.split(' ')){
  icons[k]=fs.readFileSync('node_modules/lucide-static/icons/'+k+'.svg','utf8').split(/<svg[^>]*>/)[1].split('</svg>')[0].trim();
@@ -47,7 +49,7 @@ function blur(src,n,rad,passes){
 }
 // Illustrative terrain. Only track samples are used for the elevation profile.
 function relief(pts,seed){
- const [a,b,c,d]=bounds(pts),span=Math.max(c,d)*1.7,left=a+c/2-span/2,top=b+d/2-span/2;
+ const [a,b,c,d]=bounds(pts),span=Math.max(c,d,1)*1.7,left=a+c/2-span/2,top=b+d/2-span/2;
  const n=360,scale=span/n;
  let height=new Float64Array(n*n),cnt=new Float64Array(n*n);
  for(const [x,y,z] of pts){
@@ -103,6 +105,7 @@ for(const world of worlds){
  save('data/world-'+w+'.json',{labels,roadPath,...relief(pts,1287+w.length)});
  ww[w]=world.name
 }
-save('catalogue.js','const {icons,worlds,routes}='+JSON.stringify({icons,worlds:ww,routes:cat})+';');
+const catalogueVersion=JSON.parse(fs.readFileSync('node_modules/zwift-data/package.json','utf8')).version;
+save('catalogue.js','export const {icons,worlds,routes,catalogueVersion}='+JSON.stringify({icons,worlds:ww,routes:cat,catalogueVersion})+';');
 console.log(cat.length,'routes',cat.filter(r=>r.thumb).length,'maps',cat.filter(r=>!r.run).length,'cycling routes');
 
