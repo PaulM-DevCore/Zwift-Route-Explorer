@@ -22,9 +22,12 @@ nav button.active:after{content:"";height:3px;background:var(--bright);position:
 main{display:grid;grid-template-columns:clamp(385px,30vw,470px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-height:0}
 aside{display:flex;min-height:0;flex-direction:column;border-right:1px solid var(--line);background:#fff}
 .finder{padding:23px 21px 0;border-bottom:1px solid var(--line)}
-.search{background:#f4f6f8;border:1px solid #e7ebee;border-radius:10px;gap:9px;padding:0 13px;color:var(--muted);height:46px}
+.search{background:#f4f6f8;border:1px solid #e7ebee;border-radius:10px;gap:9px;padding:0 4px 0 13px;color:var(--muted);height:46px}
 .search:focus-within{box-shadow:0 0 0 2px #ff672a60}
-.search input{border:none;background:transparent;width:100%;min-width:0;color:var(--ink);height:100%;outline:none;font-size:1rem}
+.search input{border:none;background:transparent;flex:1;width:100%;min-width:0;color:var(--ink);height:100%;outline:none;font-size:1rem}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+#clearSearch{height:44px;width:44px;flex:none;color:var(--muted);border-radius:10px}
+#clearSearch .ico{width:20px;height:20px}
 .search input::placeholder{color:#687585;font-size:.93rem}
 #filters{gap:6px;margin:12px 0 5px}
 #filters button,.boxed,.iconBtn{border:1px solid #dbe0e4;background:#fff}

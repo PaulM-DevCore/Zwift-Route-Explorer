@@ -9,7 +9,7 @@ const routes=prepareRoutes(catalogueRoutes, worlds);
 const $=id=>document.getElementById(id),modal=$('modal'),detail=$('detail'),list=$('list'),phone=matchMedia('(max-width:760px)');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ico=k=>`<svg aria-hidden="true" class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[k]}</svg>`;
-$('about').innerHTML=ico('info');$('glass').innerHTML=ico('search');
+$('about').innerHTML=ico('info');$('glass').innerHTML=ico('search');$('clearSearch').innerHTML=ico('x');
 let msgTimer;
 function notify(msg){$('notice').textContent=msg;clearTimeout(msgTimer);msgTimer=setTimeout(()=>$('notice').textContent='',2200)}
 let prefs=defaults();
@@ -56,6 +56,8 @@ function switchView(v){
 $('home').onclick=e=>{e.preventDefault();switchView('all')};
 $('reset').onclick=reset;
 $('query').oninput=refresh;
+$('clearSearch').onpointerdown=e=>{if(document.activeElement===$('query'))e.preventDefault()};
+$('clearSearch').onclick=()=>{$('query').value='';$('query').focus({preventScroll:true});refresh()};
 $('units').onclick=()=>{miles=!miles;prefs.miles=miles;f.d=f.e=null;persist();refresh();if(view!=='progress'&&current)select(current,false);notify(miles?'Miles and feet':'Kilometres and metres')};
 $('about').onclick=()=>openSettings();
 function openSettings(){
@@ -150,6 +152,7 @@ function exploreProgress(world,remaining){
  refresh();
 }
 function renderList(){
+ $('clearSearch').hidden=!$('query').value;
  $('units').textContent=km().toUpperCase();
  $('tabs').innerHTML=Object.entries(tabs).map(([k,[icon,title]])=>`<button class="${view===k?'active':''}" aria-pressed="${view===k}" data-view="${k}">${ico(icon)}${title}</button>`).join('');
  $('tabs').querySelectorAll('button').forEach(el=>el.onclick=()=>switchView(el.dataset.view));
