@@ -270,3 +270,58 @@ body.progressOpen aside,body.progressOpen #detail{display:none}
  .prefs button{width:31px}#units{width:44px}
  .progressWorldGrid{grid-template-columns:1fr}
 }
+
+/* Follow the system appearance, including native input controls and safe areas.
+   Light-mode colours above are retained; the dark palette is applied by the browser. */
+:root{color-scheme:light dark}
+@media (prefers-color-scheme:dark){
+ :root{
+  --ink:#edf1f4;--muted:#aeb9c2;--line:#333b42;--bright:#ff7138;--orange:#ff996c;--pale:#3b2a22;
+  --surface:#1c2024;--raised:#252a30;--inset:#161a1e;--control:#2b3238;--control-border:#434d56;
+  --secondary:#bac6cf;--green:#78ddbb
+ }
+ html,body,header,aside,#detail,dialog,.dhead{background:var(--surface)}
+ .logo{color:var(--ink)}
+ :focus-visible{outline-color:#78c9ee}
+ .prefs button,.iconBtn,.back{color:var(--secondary)}
+ #units,.dhead button,.option,.webAppStatus{background:var(--raised)}
+ .search{background:var(--raised);border-color:var(--line)}
+ .search input::placeholder{color:var(--muted)}
+ #filters button,.boxed,.iconBtn,.field input,.field select,.progressActivity select{background:var(--surface);border-color:var(--control-border)}
+ #filters button.on,.option.on{background:var(--pale);border-color:#9b593a}
+ .option.on{box-shadow:0 0 0 1px #9b593a}
+ #list,#detail{scrollbar-color:#53616a transparent}
+ .item,.seg{border-color:var(--line)}
+ .item.selected{background:var(--pale)}
+ .thumb{background:#283438;color:#a7d1cf}
+ .thumb svg.ico{color:var(--secondary)}
+ .selected .thumb{background:#4c3024;color:var(--bright)}
+ .namebox strong svg,.worldPercent.finished{color:var(--green)}
+ .rowData svg,.book,.stat span svg,.stat small,.graphNumbers b{color:var(--secondary)}
+ .boxed.done{color:var(--green);background:#203e35;border-color:#427f6b}
+ .solid{background:#e5eaee;color:#19222b}
+ .map{background:#26332c;border-color:#414f47}
+ #layers,#zoom,#expand{background:var(--raised);box-shadow:0 2px 8px #0006}
+ #scale{color:#e1e9df;text-shadow:0 1px 3px #18221c,0 -1px 3px #18221c}
+ .mapTerrain{background:#202c25e8;color:#cfdbd0}
+ #tip,#notice{background:#e4eaed;color:#18242c;box-shadow:0 4px 16px #0006}
+ dialog{box-shadow:0 22px 80px #0008}
+ dialog::backdrop{background:#0009}
+ .content p{color:var(--secondary)}
+ .content a{color:var(--orange)}
+ .toggle input{accent-color:var(--bright)}
+ #progress{background:var(--inset)}
+ .progressHero{background:#22343b;border:1px solid #3a5058}
+ .progressMetric,.progressWorld{background:var(--surface)}
+ .completionMeter{background:var(--control)}
+ .completionMeter::-webkit-progress-bar{background:var(--control)}
+ .progressHero .completionMeter,.progressHero .completionMeter::-webkit-progress-bar{background:#43585e}
+ .progressHeroBottom .solid{background:var(--bright);color:#19222b}
+ @media(hover:hover){
+  button:hover:not(.pick,.stat,.solid,nav button,.text){background:var(--control)}
+  #filters button.on:hover,.option.on:hover{background:#513527}
+  .solid:hover{background:#fff}
+  .item:not(.selected):hover{background:var(--raised)}
+  .boxed.done:hover{background:#294d41}
+ }
+}
