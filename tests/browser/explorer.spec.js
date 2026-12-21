@@ -1,7 +1,7 @@
 import {test, expect} from '@playwright/test';
 
 test.beforeEach(async({page})=>{
- await page.goto('/');
+ await page.goto('./');
  await expect(page.locator('#count')).toContainText('routes');
 });
 
@@ -86,4 +86,108 @@ test('unit preference, no results and mobile layout',async({page})=>{
  await page.getByRole('button',{name:'Reset filters'}).click();
  await expect(page.locator('#list .pick').first()).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('progress dashboard reflects saved and completed routes, and opens remaining routes',async({page})=>{
+ await page.getByRole('button',{name:'Progress',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'My Zwift Progress'})).toBeVisible();
+ await expect(page.locator('#progressDone')).toHaveText('0');
+ await expect(page.locator('#progressPercent')).toHaveText('0%');
+ await page.getByRole('button',{name:'Explore',exact:true}).click();
+ await page.locator('#query').fill('Lady Liberty');
+ await page.locator('#list .pick').first().click();
+ await page.locator('#mark').click();
+ await page.locator('#save').click();
+ if(await page.locator('#back').isVisible())await page.locator('#back').click();
+ await page.getByRole('button',{name:'Progress',exact:true}).click();
+ await expect(page.locator('#progressDone')).toHaveText('1');
+ await expect(page.locator('#progressSaved')).toHaveText('0');
+ await expect(page.locator('#progressDistance')).toHaveText('12 km');
+ const ny=page.locator('.progressWorld').filter({has:page.getByRole('heading',{name:'New York',exact:true})});
+ await expect(ny.locator('.worldCount strong')).toHaveText('1');
+ await page.reload();
+ await expect(page.locator('#progressDone')).toHaveText('1');
+ await page.getByLabel('Progress activity').selectOption('run');
+ await expect(page.locator('#progressDone')).toHaveText('0');
+ await page.getByLabel('Progress activity').selectOption('bike');
+ await expect(page.locator('#progressDone')).toHaveText('1');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.locator('.progressWorld').filter({has:page.getByRole('heading',{name:'New York',exact:true})}).locator('.worldExplore').click();
+ await expect(page.locator('#filter-w')).toContainText('New York');
+ await expect(page.locator('#list .pick').first()).toBeVisible();
+ expect(await page.locator('#list .pick').filter({hasText:'Lady Liberty'}).count()).toBe(0);
+});
+
+test('install metadata and settings instructions are available',async({page,request})=>{
+ const link=await page.locator('link[rel="manifest"]').getAttribute('href');
+ const manifestUrl=new URL(link,page.url()).href;
+ const manifest=await (await request.get(manifestUrl)).json();
+ expect(manifest.display).toBe('standalone');
+ expect(manifest.name).toBe('Zwift Route Explorer');
+ expect(manifest.short_name).toBe('Zwift Route Explorer');
+ await expect(page).toHaveTitle('Zwift Route Explorer');
+ await expect(page.locator('.logo')).toHaveText('Zwift Route Explorer');
+ await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content','Zwift Route Explorer');
+ expect(new URL(manifest.start_url,manifestUrl).pathname).toBe('/dist/');
+ expect((await request.get(new URL('apple-touch-icon.png',manifestUrl).href)).ok()).toBe(true);
+ await page.getByRole('button',{name:'Settings and about'}).click();
+ await expect(page.getByRole('heading',{name:'Install on iPhone or iPad'})).toBeVisible();
+ await expect(page.getByText(/Add to Home Screen, turn on Open as Web App/)).toBeVisible();
+});
+
+test('cached app shell and opened maps work offline in a Pages-style subdirectory',async({page,context,browserName})=>{
+ // Playwright Chromium supports reliable service-worker network emulation.
+ test.skip(browserName!=='chromium','Service-worker offline emulation is exercised in Chromium.');
+ await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller)),{timeout:20000}).toBe(true);
+ await page.locator('#query').fill('Lady Liberty');
+ await page.locator('#list .pick').first().click();
+ await expect(page.locator('#track')).toBeVisible();
+ await expect.poll(()=>page.evaluate(async()=>Boolean(await caches.match(new URL('data/lady-liberty.json',location.href))))).toBe(true);
+ await context.setOffline(true);
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Lady Liberty',exact:true})).toBeVisible();
+ await expect(page.locator('#track')).toBeVisible();
+ if(await page.locator('#back').isVisible())await page.locator('#back').click();
+ await page.getByRole('button',{name:'Progress',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'My Zwift Progress'})).toBeVisible();
+ await context.setOffline(false);
+});
+
+test('system dark mode applies automatically to the app, maps, charts and dialogs',async({page})=>{
+ await page.emulateMedia({colorScheme:'light'});
+ await expect(page.locator('html')).toHaveCSS('background-color','rgb(255, 255, 255)');
+ await page.emulateMedia({colorScheme:'dark'});
+ await expect(page.locator('html')).toHaveCSS('background-color','rgb(28, 32, 36)');
+ await expect(page.locator('header')).toHaveCSS('background-color','rgb(28, 32, 36)');
+ await expect(page.locator('.search')).toHaveCSS('background-color','rgb(37, 42, 48)');
+ await page.locator('#filter-w').click();
+ await expect(page.locator('dialog')).toHaveCSS('background-color','rgb(28, 32, 36)');
+ await page.getByRole('button',{name:'Close'}).click();
+ await page.getByRole('button',{name:'Progress',exact:true}).click();
+ await expect(page.locator('#progress')).toHaveCSS('background-color','rgb(22, 26, 30)');
+ await expect(page.locator('.progressMetric').first()).toHaveCSS('background-color','rgb(28, 32, 36)');
+ await page.getByRole('button',{name:'Explore',exact:true}).click();
+ await page.locator('#query').fill('Lady Liberty');
+ await page.locator('#list .pick').first().click();
+ await expect(page.locator('#track')).toBeVisible();
+ await expect(page.locator('#plot')).toBeVisible();
+ await page.getByRole('button',{name:'Map layers'}).click();
+ await page.getByLabel('Illustrative terrain').uncheck();
+ await page.getByRole('button',{name:'Done'}).click();
+ await expect(page.locator('#detail')).toHaveCSS('background-color','rgb(28, 32, 36)');
+ const pixel=()=>page.locator('#track').evaluate(el=>Array.from(el.getContext('2d').getImageData(0,0,1,1).data));
+ const chart=()=>page.locator('#plot').evaluate(el=>el.toDataURL());
+ await expect.poll(pixel).toEqual([39,46,52,255]);
+ const darkChart=await chart();
+ // Test an in-place appearance change, rather than navigating or reloading.
+ await page.emulateMedia({colorScheme:'light'});
+ await expect(page.locator('#detail')).toHaveCSS('background-color','rgb(255, 255, 255)');
+ await expect.poll(pixel).toEqual([241,244,246,255]);
+ await expect.poll(chart).not.toBe(darkChart);
+ await page.emulateMedia({colorScheme:'dark'});
+ await expect.poll(pixel).toEqual([39,46,52,255]);
+ await page.reload();
+ await expect(page.locator('html')).toHaveCSS('background-color','rgb(28, 32, 36)');
+ await expect(page.locator('#track')).toBeVisible();
+ await expect.poll(pixel).toEqual([39,46,52,255]);
 });
