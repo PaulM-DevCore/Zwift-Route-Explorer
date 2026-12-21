@@ -4,7 +4,7 @@
   "type": "module",
   "dependencies": {
     "@fontsource-variable/inter": "5.2.8",
-    "d3-contour": "4.0.2",
+    "d3-contour": "4.0.3",
     "lucide-static": "0.552.0",
     "zwift-data": "2.2.1"
   },
