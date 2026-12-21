@@ -44,3 +44,32 @@ test('route links preserve hosting subdirectories and query string',()=>{
  assert.equal(routeURL(location),'/Zwift-Route-Explorer/?x=1');
  assert.equal(routeFromURL(location,new Map([['route-a',route]])),route);
 });
+
+import {summariseProgress} from '../src/progress.js';
+
+test('progress counts each completed route once, filters activity and ignores unknown IDs',()=>{
+ const routes=[
+  {k:'a',w:'watopia',run:false,d:12.5,e:100},
+  {k:'b',w:'watopia',run:false,d:8,e:50},
+  {k:'c',w:'london',run:false,d:20,e:220},
+  {k:'d',w:'london',run:true,d:5,e:20}
+ ];
+ const worlds={watopia:'Watopia',london:'London',empty:'Empty'};
+ const prefs={done:['a','a','c','d','unknown'],saved:['a','b','unknown']};
+ const bike=summariseProgress(routes,worlds,prefs,'bike');
+ assert.equal(bike.total,3);
+ assert.equal(bike.done,2);
+ assert.equal(bike.remaining,1);
+ assert.equal(bike.distance,32.5);
+ assert.equal(bike.elevation,320);
+ assert.equal(bike.savedRemaining,1);
+ assert.equal(bike.worldsComplete,1);
+ assert.equal(bike.worlds.length,2);
+ assert.equal(bike.worlds.find(w=>w.id==='watopia').fraction,.5);
+ const run=summariseProgress(routes,worlds,prefs,'run');
+ assert.equal(run.total,1);
+ assert.equal(run.done,1);
+ assert.equal(run.distance,5);
+ assert.equal(summariseProgress(routes,worlds,prefs,'all').done,3);
+ assert.equal(summariseProgress([],worlds,prefs).fraction,0);
+});
