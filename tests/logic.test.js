@@ -16,6 +16,9 @@ test('browser storage uses existing key and portable backups round-trip',()=>{
  writePreferences(store,prefs);
  assert.deepEqual(readPreferences(store),prefs);
  assert.deepEqual(parseBackup(createBackup(prefs)),prefs);
+ assert.equal(STORAGE_KEY,'atlas-v1');
+ const originalBackup={app:'zwift-route-explorer',version:1,preferences:prefs};
+ assert.deepEqual(parseBackup(JSON.stringify(originalBackup)),prefs);
 });
 test('backup merges progress and rejects malformed imports',()=>{
  const current={...defaults(),done:['route-a'],saved:['route-b']};

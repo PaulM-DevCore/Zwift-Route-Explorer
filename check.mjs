@@ -42,13 +42,14 @@ console.log(`zwift-data ${catalogueVersion}: ${routes.length} routes, ${routes.f
 
 // Verify installable app metadata and the versioned service-worker output.
 const manifest=JSON.parse(read('manifest.webmanifest'));
+assert.equal(manifest.id,'./');
 assert.equal(manifest.start_url,'./');
 assert.equal(manifest.scope,'./');
 assert.equal(manifest.display,'standalone');
-assert.equal(manifest.name,'Zwift Route Explorer');
-assert.equal(manifest.short_name,'Zwift Route Explorer');
-assert(read('index.html').includes('<meta name="apple-mobile-web-app-title" content="Zwift Route Explorer">'));
-for(const [file,width] of [['icon-192.png',192],['icon-512.png',512],['apple-touch-icon.png',180]]){
+assert.equal(manifest.name,'Route Explorer for Zwift');
+assert.equal(manifest.short_name,'Route Explorer');
+assert(read('index.html').includes('<meta name="apple-mobile-web-app-title" content="Route Explorer">'));
+for(const [file,width] of [['icon-192.png',192],['icon-512.png',512],['icon-maskable-512.png',512],['apple-touch-icon.png',180]]){
  const png=fs.readFileSync('dist/'+file);
  assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a',file);
  assert.equal(png.readUInt32BE(16),width,file);
@@ -57,7 +58,7 @@ for(const [file,width] of [['icon-192.png',192],['icon-512.png',512],['apple-tou
 assert(manifest.icons.every(icon=>fs.existsSync('dist/'+icon.src)));
 const sw=read('sw.js');
 assert(/const VERSION='[a-f0-9]{20}'/.test(sw));
-for(const file of ['index.html','app.js','progress.js','pwa.js','catalogue.js','style.css','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png']){
+for(const file of ['index.html','app.js','progress.js','pwa.js','catalogue.js','style.css','mark.svg','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png']){
  assert(sw.includes("'./"+file+"'")&&fs.existsSync('dist/'+file),file);
 }
 console.log('Installable app manifest, icons and worker checks passed.');

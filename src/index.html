@@ -8,17 +8,17 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c2024">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Zwift Route Explorer">
+<meta name="apple-mobile-web-app-title" content="Route Explorer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Zwift Route Explorer</title>
+<title>Route Explorer for Zwift</title>
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
 <header>
-<a class="logo" id="home" href="#"><img src="mark.svg" alt="">Zwift Route Explorer</a>
+<a class="logo" id="home" href="#"><img src="mark.svg" alt=""><span class="brandWordmark"><span class="brandName">Route <span class="brandAccent">Explorer</span></span> <em class="brandQualifier">for Zwift</em></span></a>
  <nav id="tabs" aria-label="Route collections"></nav>
  <div class="prefs"><button id="units" title="Change distance and elevation units">KM</button><button id="about" aria-label="Settings and about"></button></div>
 </header>
@@ -36,7 +36,7 @@
   <div id="list" aria-label="Route results"></div>
  </aside>
  <section id="detail" aria-label="Selected route"></section>
- <section id="progress" aria-label="My Zwift Progress" hidden></section>
+ <section id="progress" aria-label="My Route Progress" hidden></section>
 </main>
 <dialog id="modal" aria-labelledby="modalTitle"></dialog><div id="notice" role="status"></div>
 </body></html>
