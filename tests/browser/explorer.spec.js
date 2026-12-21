@@ -147,3 +147,42 @@ test('cached app shell and opened maps work offline in a Pages-style subdirector
  await expect(page.getByRole('heading',{name:'My Zwift Progress'})).toBeVisible();
  await context.setOffline(false);
 });
+
+test('system dark mode applies automatically to the app, maps, charts and dialogs',async({page})=>{
+ await page.emulateMedia({colorScheme:'light'});
+ await expect(page.locator('html')).toHaveCSS('background-color','rgb(255, 255, 255)');
+ await page.emulateMedia({colorScheme:'dark'});
+ await expect(page.locator('html')).toHaveCSS('background-color','rgb(28, 32, 36)');
+ await expect(page.locator('header')).toHaveCSS('background-color','rgb(28, 32, 36)');
+ await expect(page.locator('.search')).toHaveCSS('background-color','rgb(37, 42, 48)');
+ await page.locator('#filter-w').click();
+ await expect(page.locator('dialog')).toHaveCSS('background-color','rgb(28, 32, 36)');
+ await page.getByRole('button',{name:'Close'}).click();
+ await page.getByRole('button',{name:'Progress',exact:true}).click();
+ await expect(page.locator('#progress')).toHaveCSS('background-color','rgb(22, 26, 30)');
+ await expect(page.locator('.progressMetric').first()).toHaveCSS('background-color','rgb(28, 32, 36)');
+ await page.getByRole('button',{name:'Explore',exact:true}).click();
+ await page.locator('#query').fill('Lady Liberty');
+ await page.locator('#list .pick').first().click();
+ await expect(page.locator('#track')).toBeVisible();
+ await expect(page.locator('#plot')).toBeVisible();
+ await page.getByRole('button',{name:'Map layers'}).click();
+ await page.getByLabel('Illustrative terrain').uncheck();
+ await page.getByRole('button',{name:'Done'}).click();
+ await expect(page.locator('#detail')).toHaveCSS('background-color','rgb(28, 32, 36)');
+ const pixel=()=>page.locator('#track').evaluate(el=>Array.from(el.getContext('2d').getImageData(0,0,1,1).data));
+ const chart=()=>page.locator('#plot').evaluate(el=>el.toDataURL());
+ await expect.poll(pixel).toEqual([39,46,52,255]);
+ const darkChart=await chart();
+ // Test an in-place appearance change, rather than navigating or reloading.
+ await page.emulateMedia({colorScheme:'light'});
+ await expect(page.locator('#detail')).toHaveCSS('background-color','rgb(255, 255, 255)');
+ await expect.poll(pixel).toEqual([241,244,246,255]);
+ await expect.poll(chart).not.toBe(darkChart);
+ await page.emulateMedia({colorScheme:'dark'});
+ await expect.poll(pixel).toEqual([39,46,52,255]);
+ await page.reload();
+ await expect(page.locator('html')).toHaveCSS('background-color','rgb(28, 32, 36)');
+ await expect(page.locator('#track')).toBeVisible();
+ await expect.poll(pixel).toEqual([39,46,52,255]);
+});

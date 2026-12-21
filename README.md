@@ -14,6 +14,7 @@ A free, independent route browser for phone, tablet and desktop. No installation
 - Bookmark routes and mark them completed manually. Your ride progress, speed, units and map settings are stored in this browser.
 - Use **Settings & about** (the information button) to export a JSON backup and import it on another browser or device. Import merges saved and completed route IDs and restores the backup's other settings. Keep copies somewhere safe; clearing browser data removes local progress.
 - Open **Progress** to view completed route counts, progress by world, total route distance and elevation, and unfinished saved routes. Choose an activity and tap a world to explore its remaining routes. Counts use unique manually completed routes and do not represent actual ride telemetry.
+- Automatically follow your device’s light or dark appearance, including the interactive maps and elevation profiles.
 - Switch between kilometres/metres and miles/feet. Changing units clears distance and elevation range filters to avoid ambiguous converted ranges.
 
 ## Install on iPhone or iPad
