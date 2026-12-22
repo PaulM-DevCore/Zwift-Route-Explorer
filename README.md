@@ -20,6 +20,8 @@ A free, independent route browser for phone, tablet and desktop. This community 
 
 ## Install on iPhone or iPad
 
+Mobile browser visitors see a dismissible Add to Home Screen quick tip. It opens device-specific install instructions, including Android Chrome guidance, and is hidden when the app runs in standalone mode.
+
 1. Open the [live explorer](https://paulm-devcore.github.io/Zwift-Route-Explorer/) in Safari.
 2. Open the Share menu, then choose **Add to Home Screen**.
 3. Turn on **Open as Web App** if offered and tap **Add**.

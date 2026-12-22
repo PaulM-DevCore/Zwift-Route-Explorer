@@ -338,3 +338,29 @@ test('desktop keeps the four collection tabs in its header',async({page},testInf
  expect(navBottom).toBeLessThanOrEqual(headerBottom);
  await expect(nav.getByRole('button')).toHaveCount(4);
 });
+
+test('Home Screen quick tip opens instructions and stays dismissed',async({page},testInfo)=>{
+ test.skip(testInfo.project.name!=='mobile','The install hint targets mobile browser visitors.');
+ const tip=page.locator('#installTip');
+ await expect(tip).toBeVisible();
+ await page.setViewportSize({width:320,height:812});
+ expect(await tip.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+ await tip.getByRole('button',{name:'Add to Home Screen',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Add to Home Screen',exact:true})).toBeVisible();
+ await expect(page.getByText(/Turn on Open as Web App/)).toBeVisible();
+ await expect(page.getByText(/Export a backup in Settings/)).toBeVisible();
+ await page.getByRole('button',{name:'Close'}).click();
+ await tip.getByRole('button',{name:'Dismiss Home Screen tip'}).click();
+ await expect(tip).toBeHidden();
+ await page.reload();
+ await expect(tip).toBeHidden();
+ await page.getByRole('button',{name:'Settings and about'}).click();
+ await expect(page.getByRole('heading',{name:'Install on iPhone or iPad'})).toBeVisible();
+});
+test('the Home Screen quick tip is hidden in standalone mode',async({page},testInfo)=>{
+ test.skip(testInfo.project.name!=='mobile','Standalone suppression is checked in the iPhone project.');
+ await expect(page.locator('#installTip')).toBeVisible();
+ await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{configurable:true,get:()=>true}));
+ await page.reload();
+ await expect(page.locator('#installTip')).toBeHidden();
+});
