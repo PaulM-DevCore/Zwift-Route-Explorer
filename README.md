@@ -30,6 +30,10 @@ Existing Home Screen installations may keep the former name and icon after an up
 
 Progress stays local to the browser or installed app. If the installed app does not share your existing Safari data, export a JSON backup in Safari before installing and import it using Settings & about in the home-screen app. This is not cross-device automatic synchronisation.
 
+## Privacy and website analytics
+
+The published app uses Cloudflare Web Analytics to measure aggregate visits and page performance. The browser loads the analytics beacon asynchronously; the app does not depend on it and works without it. No saved routes, manual completions, backup contents or preferences are sent by Route Explorer to the analytics service. These remain stored locally. Visit [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/about/) for details. Counts are website visits, not confirmed installations or distinct people. Browser tests stub the beacon so they never send analytics traffic.
+
 ## Catalogue and maps
 
 The reviewed December 2026 snapshot of [zwift-data 2.2.1](https://github.com/andipaetzold/zwift-data) contains 380 entries across 12 worlds (317 cycling routes, 63 running-only). It provides 365 track streams; routes without available tracks display catalogue statistics instead. Rotating Climb Portal climbs may add extra distance and elevation.

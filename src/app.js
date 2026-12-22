@@ -94,6 +94,7 @@ function openSettings(){
  <p>Distance and elevation gain cover one lap or one trip from start to finish. The lead-in is the approach to the start. Estimated time includes both at your chosen average speed.</p>
  <p>Maps and profiles are available for ${routes.filter(r=>r.thumb).length} routes. Terrain shading is illustrative, not surveyed terrain. Labels include nearby segments. Portal climbs vary and add to the listed approach.</p>
  <p>Bookmarks, completions and preferences stay in this browser. There is no connection to your Zwift account.</p>
+ <h3>Privacy &amp; analytics</h3><p>Cloudflare Web Analytics measures aggregate website usage and page performance. Route Explorer does not send your bookmarks, manual completions, backups or preferences to the analytics service. The app remains usable if analytics is blocked or you are offline. <a href="https://developers.cloudflare.com/web-analytics/about/" target="_blank" rel="noopener noreferrer">About Cloudflare Web Analytics</a>.</p>
  <p>Catalogue: <a href="https://github.com/andipaetzold/zwift-data" target="_blank" rel="noopener">zwift-data ${esc(catalogueVersion)}</a>. <a href="credits.txt" target="_blank" rel="noopener">Credits and licences</a>. Zwift trademarks belong to their respective owners.</p>`);
  syncUpdateUI();
  $('settingsUpdate').onclick=applyUpdate;
