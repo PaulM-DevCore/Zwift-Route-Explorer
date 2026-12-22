@@ -56,6 +56,33 @@ function openPanel(title,content){
  modal.innerHTML=`<div class="dhead"><h2 id="modalTitle">${esc(title)}</h2><button id="dismiss" aria-label="Close">${ico('x')}</button></div><div class="content">${content}</div>`;
  $('dismiss').onclick=()=>modal.close();modal.showModal();modal.scrollTop=0
 }
+// A short install hint for mobile browser visitors. Its dismissed state is independent of ride preferences.
+const installTipKey='route-explorer-install-tip-dismissed-v1';
+const androidMobile=/Android/i.test(navigator.userAgent);
+const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let installTipDismissed=false;
+try{installTipDismissed=localStorage.getItem(installTipKey)==='1'}catch{}
+function syncInstallTip(){
+ $('installTip').hidden=installTipDismissed||isInstalled()||!(androidMobile||appleMobile);
+}
+function dismissInstallTip(){
+ installTipDismissed=true;try{localStorage.setItem(installTipKey,'1')}catch{}
+ syncInstallTip();
+}
+$('installTipIcon').innerHTML=ico('plus');
+$('installTipArrow').innerHTML=ico('chevron-down');
+$('dismissInstallTip').innerHTML=ico('x');
+$('dismissInstallTip').onclick=dismissInstallTip;
+$('installHelp').onclick=()=>{
+ const steps=androidMobile
+  ? '<li>Open this page in Chrome.</li><li>Tap the three-dot menu, then find the install or Home Screen shortcut option.</li><li>Choose Install and follow the prompts.</li>'
+  : '<li>Open this page in Safari (if you opened it from Facebook, switch to Safari first).</li><li>Tap Share, then scroll to Add to Home Screen.</li><li>Turn on Open as Web App if offered, then tap Add.</li>';
+ openPanel('Add to Home Screen',`<p>Open Route Explorer from your Home Screen, just like an app.</p><ol class="installSteps">${steps}</ol><p>Already saved or completed routes? Export a backup in Settings &amp; about before installing, and import it into the installed app if needed.</p>`);
+};
+matchMedia('(display-mode: standalone)').addEventListener?.('change',syncInstallTip);
+window.addEventListener('appinstalled',dismissInstallTip);
+syncInstallTip();
+
 modal.onclick=e=>{if(e.target===modal){let b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)modal.close()}};
 function refresh(){
  renderList();
@@ -188,7 +215,7 @@ function exploreProgress(world,remaining){
 function renderList(){
  $('clearSearch').hidden=!$('query').value;
  $('units').textContent=km().toUpperCase();
- $('tabs').innerHTML=Object.entries(tabs).map(([k,[icon,title]])=>`<button class="${view===k?'active':''}" aria-pressed="${view===k}" data-view="${k}">${ico(icon)}${title}</button>`).join('');
+ $('tabs').innerHTML=Object.entries(tabs).map(([k,[icon,title]])=>`<button class="${view===k?'active':''}" aria-pressed="${view===k}" data-view="${k}">${ico(icon)}<span class="tabLabel">${title}</span></button>`).join('');
  $('tabs').querySelectorAll('button').forEach(el=>el.onclick=()=>switchView(el.dataset.view));
  if(view==='progress'){renderProgress();return}
  $('filters').innerHTML=[['w',worlds[f.w]||'World'],['d','Distance'],['e','Elevation'],['other','More filters']].map(([k,label],i)=>`<button id="filter-${k}" class="${(i===3?f.free||f.hide||f.maps||f.sport:f[k])?'on':''}" aria-label="${esc(label)}">${i===3?ico('sliders-horizontal'):`<span>${esc(label)}</span>${ico('chevron-down')}`}</button>`).join('');

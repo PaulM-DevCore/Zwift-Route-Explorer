@@ -166,14 +166,13 @@ dialog::backdrop{background:#0b17295e;backdrop-filter:blur(2px)}
  .map{min-height:330px;max-height:440px}.map.big{max-height:none}
 }
 @media(max-width:760px){
- :root{--gap:16px;--head:109px}
- header{display:grid;grid-template-columns:1fr auto;grid-template-rows:58px 51px;padding:0 17px;gap:0 12px}
+  :root{--gap:16px;--head:62px;--tabbar:64px}
+ header{display:grid;grid-template-columns:1fr auto;grid-template-rows:minmax(0,1fr);padding:0 17px;gap:0 12px}
  .logo{font-size:1.4rem}.logo img{width:33px}
- nav{grid-column:1/-1;grid-row:2;justify-content:space-between;gap:6px}
- nav button{font-size:.855rem;gap:5px}nav button svg.ico{width:17px;height:17px}
  .prefs{gap:9px}main{grid-template-columns:minmax(0,1fr)}
  aside{border:none}#detail{display:none;padding:0 16px 30px}
- body.detailOpen header,body.detailOpen aside{display:none}body.detailOpen #detail{display:block}
+ body.detailOpen header{height:0;min-height:0;padding:0;border:0;grid-template-rows:none}
+ body.detailOpen header .logo,body.detailOpen header .prefs,body.detailOpen aside{display:none}body.detailOpen #detail{display:block}
  .back{display:inline-flex;height:48px;margin:2px 0 9px;font-size:.9rem;color:#485664;gap:8px}
  .meta{font-size:.81rem;margin-bottom:8px}
  .title{align-items:center;gap:10px;margin-bottom:18px}
@@ -190,7 +189,7 @@ dialog::backdrop{background:#0b17295e;backdrop-filter:blur(2px)}
  #filters{gap:7px}#filters button{font-size:.82rem;height:39px;padding:0 7px}.resultsBar{height:47px}
  .pick{padding:16px 0 16px 16px;gap:15px}.rowActions{margin-right:8px;width:44px}.thumb{width:62px;height:62px}
 }
-@media(max-width:370px){#filters{gap:4px}#filters button{padding:0 4px;font-size:.74rem}.finder{padding-inline:10px}.rowActions{margin-right:3px}.thumb{width:51px;height:51px}nav button{font-size:.8rem}.pick{gap:10px;padding-left:11px}.rowData{gap:10px}}
+@media(max-width:370px){#filters{gap:4px}#filters button{padding:0 4px;font-size:.74rem}.finder{padding-inline:10px}.rowActions{margin-right:3px}.thumb{width:51px;height:51px}.pick{gap:10px;padding-left:11px}.rowData{gap:10px}}
 @media(max-width:350px){.logo{font-size:1.2rem;gap:6px;letter-spacing:-1px}.logo img{width:27px}}
 
 /* Backup actions and explicit map attribution. */
@@ -253,9 +252,6 @@ body.progressOpen aside,body.progressOpen #detail{display:none}
 @media(max-width:1000px){.progressWorldGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){
  header{gap:0 8px;padding-inline:13px}
- nav{gap:3px}
- nav button{gap:4px;font-size:.79rem}
- nav button svg.ico{width:16px;height:16px}
  .logo{font-size:1.27rem;letter-spacing:-1px;gap:6px}
  .logo img{width:29px}
  .prefs{gap:5px}
@@ -276,8 +272,6 @@ body.progressOpen aside,body.progressOpen #detail{display:none}
  .progressSectionTitle{margin:23px 0 12px}
 }
 @media(max-width:365px){
- nav button{font-size:.72rem;gap:2px}
- nav button svg.ico{width:14px;height:14px}
  header{padding-inline:9px}
  .logo{font-size:1.15rem;gap:4px}.logo img{width:26px}
  .prefs button{width:31px}#units{width:44px}
@@ -337,4 +331,50 @@ body.progressOpen aside,body.progressOpen #detail{display:none}
   .item:not(.selected):hover{background:var(--raised)}
   .boxed.done:hover{background:#294d41}
  }
+}
+
+/* Phone navigation stays within reach, while reserving its own content space.
+   The safe-area padding keeps labels and actions above the Home indicator. */
+@media(max-width:760px){
+ body{padding-bottom:calc(var(--tabbar) + env(safe-area-inset-bottom,0px))}
+ #tabs{
+  position:fixed;left:0;right:0;bottom:0;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:stretch;gap:4px;
+  height:calc(var(--tabbar) + env(safe-area-inset-bottom,0px));
+  padding:5px max(8px,env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));
+  background:var(--surface,#fff);border-top:1px solid var(--line);
+  box-shadow:0 -4px 18px #19222b0b;
+ }
+ #tabs button{
+  min-width:0;min-height:44px;height:100%;
+  flex-direction:column;justify-content:center;gap:4px;
+  padding:3px 2px;border-radius:11px;
+  font-size:clamp(11px,3vw,13px);font-weight:650;line-height:1.15;
+  color:var(--muted);white-space:nowrap;
+ }
+ #tabs button svg.ico{width:23px;height:23px}
+ #tabs .tabLabel{display:block;white-space:nowrap;text-align:center}
+ #tabs button.active{background:var(--pale);color:var(--orange)}
+ #tabs button.active::after{display:none}
+ #notice{bottom:calc(var(--tabbar) + 12px + env(safe-area-inset-bottom,0px))}
+}
+
+/* Optional install help: compact, dismissible, and never shown in installed mode. */
+.installTip{
+ display:flex;align-items:center;justify-content:space-between;gap:4px;flex:none;
+ padding:0 10px 0 13px;min-height:45px;background:var(--pale);
+ border-bottom:1px solid var(--line);color:var(--orange)
+}
+.installTip #installHelp{gap:7px;min-width:0;min-height:44px;font-size:clamp(.77rem,3.2vw,.9rem);font-weight:650;white-space:nowrap;justify-content:flex-start;text-align:left}
+.installTip #installHelp span{display:flex;align-items:center}
+.installTip #installTipIcon .ico{width:17px;height:17px}
+.installTip #installTipArrow .ico{width:14px;height:14px;transform:rotate(-90deg)}
+.installTip #dismissInstallTip{width:44px;height:44px;flex:none;color:var(--muted)}
+.installSteps{padding-left:22px;margin:8px 0 18px;color:var(--muted);font-size:.93rem;line-height:1.6}
+.installSteps li+li{margin-top:7px}
+body.detailOpen #installTip,#updateBanner:not([hidden]) + #installTip{display:none}
+@media(max-width:365px){
+ .installTip{padding-inline:7px 4px}
+ .installTip #installHelp{gap:4px}
 }

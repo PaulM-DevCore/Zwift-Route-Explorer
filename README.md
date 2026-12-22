@@ -14,10 +14,13 @@ A free, independent route browser for phone, tablet and desktop. This community 
 - Bookmark routes and mark or unmark them completed manually using the circle beside each route in the list, or from its details. Your ride progress, speed, units and map settings are stored in this browser.
 - Use **Settings & about** (the information button) to export a JSON backup and import it on another browser or device. Import merges saved and completed route IDs and restores the backup's other settings. Keep copies somewhere safe; clearing browser data removes local progress.
 - Open **Progress** to view completed route counts, progress by world, total route distance and elevation, and unfinished saved routes. Choose an activity and tap a world to explore its remaining routes. Counts use unique manually completed routes and do not represent actual ride telemetry.
+- On phones, the bottom navigation keeps Explore, Saved, Completed and Progress accessible without crowding the header; desktop retains the top navigation.
 - Automatically follow your device’s light or dark appearance, including the interactive maps and elevation profiles.
 - Switch between kilometres/metres and miles/feet. Changing units clears distance and elevation range filters to avoid ambiguous converted ranges.
 
 ## Install on iPhone or iPad
+
+Mobile browser visitors see a dismissible Add to Home Screen quick tip. It opens device-specific install instructions, including Android Chrome guidance, and is hidden when the app runs in standalone mode.
 
 1. Open the [live explorer](https://paulm-devcore.github.io/Zwift-Route-Explorer/) in Safari.
 2. Open the Share menu, then choose **Add to Home Screen**.
