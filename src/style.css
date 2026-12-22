@@ -378,3 +378,10 @@ body.detailOpen #installTip,#updateBanner:not([hidden]) + #installTip{display:no
  .installTip{padding-inline:7px 4px}
  .installTip #installHelp{gap:4px}
 }
+
+/* Power estimate controls: compact on a phone, with a full-width mode selector. */
+#speed [hidden]{display:none!important}
+.powerInputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.powerInputs .field{min-width:0}
+#powerPreview{background:var(--pale);color:var(--orange);font-weight:650;padding:10px 12px;border-radius:9px}
+@media(max-width:350px){.powerInputs{grid-template-columns:1fr;gap:0}}

@@ -32,6 +32,11 @@ for(const r of routes){
  assert.equal(r.loop,original.lap,r.k);
  assert.equal(Boolean(r.thumb),Boolean(streams[r.k]),r.k);
  if(r.guide)assert.equal(new URL(r.guide).protocol,'https:');
+ if(!r.run&&r.thumb){
+  assert(Array.isArray(r.grades)&&r.grades.length>0,r.k+' grade profile');
+  assert(r.grades.every(([g,m])=>Number.isFinite(g)&&Number.isFinite(m)&&m>0),r.k);
+  assert(Math.abs(r.grades.reduce((sum,[,m])=>sum+m,0)-r.d*1000)<2,r.k+' grade distance');
+ }
  if(!r.thumb)continue;
  const p=JSON.parse(read('data/'+r.k+'.json'));
  assert(p.length>=2 && p[0][2]===0 && Math.abs(p.at(-1)[2]-r.d*1000)<1,r.k);
@@ -58,7 +63,7 @@ for(const [file,width] of [['icon-192.png',192],['icon-512.png',512],['icon-mask
 assert(manifest.icons.every(icon=>fs.existsSync('dist/'+icon.src)));
 const sw=read('sw.js');
 assert(/const VERSION='[a-f0-9]{20}'/.test(sw));
-for(const file of ['index.html','app.js','progress.js','pwa.js','catalogue.js','style.css','mark.svg','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png']){
+for(const file of ['index.html','app.js','estimate.js','progress.js','pwa.js','catalogue.js','style.css','mark.svg','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png']){
  assert(sw.includes("'./"+file+"'")&&fs.existsSync('dist/'+file),file);
 }
 console.log('Installable app manifest, icons and worker checks passed.');

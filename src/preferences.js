@@ -1,8 +1,10 @@
 /** Browser-local preferences and versioned, portable backups. */
+import {DEFAULT_WKG, DEFAULT_RIDER_KG, validWkg, validRiderKg} from './estimate.js';
 export const STORAGE_KEY = 'atlas-v1';
 export const SETTINGS_VERSION = 1;
 export const defaults = () => ({
   saved: [], done: [], ride: 28, jog: 10, miles: false,
+  estimateMode: 'speed', targetWkg: DEFAULT_WKG, riderKg: DEFAULT_RIDER_KG,
   layer: { terrain: true, roads: true, labels: true }
 });
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -18,6 +20,9 @@ export function normalisePreferences(value) {
   if (!isObject(value)) return result;
   for (const key of ['saved', 'done']) if (idList(value[key])) result[key] = unique(value[key]);
   for (const key of ['ride', 'jog']) if (validSpeed(value[key])) result[key] = value[key];
+  if (['speed','power'].includes(value.estimateMode)) result.estimateMode = value.estimateMode;
+  if (validWkg(value.targetWkg)) result.targetWkg = value.targetWkg;
+  if (validRiderKg(value.riderKg)) result.riderKg = value.riderKg;
   if (typeof value.miles === 'boolean') result.miles = value.miles;
   if (isObject(value.layer)) {
     for (const key of Object.keys(result.layer)) {
@@ -47,6 +52,9 @@ export function parseBackup(text) {
   const p = data.preferences;
   if (!isObject(p) || !idList(p.saved) || !idList(p.done)
     || !validSpeed(p.ride) || !validSpeed(p.jog) || typeof p.miles !== 'boolean'
+    || (p.estimateMode !== undefined && !['speed','power'].includes(p.estimateMode))
+    || (p.targetWkg !== undefined && !validWkg(p.targetWkg))
+    || (p.riderKg !== undefined && !validRiderKg(p.riderKg))
     || !isObject(p.layer) || !Object.keys(defaults().layer).every(k => typeof p.layer[k] === 'boolean')) {
     throw new Error('The backup contains invalid preferences.');
   }

@@ -10,8 +10,8 @@ A free, independent route browser for phone, tablet and desktop. This community 
 
 - Search route names, worlds and segments; filter by activity, distance, elevation, event availability, maps and completed routes.
 - Explore interactive maps and elevation profiles. Drag across the elevation chart to see your position; pinch or use map buttons to zoom. The chequered marker is the finish. A single marker denotes the start/finish of a loop when the endpoints are nearby.
-- View distance, climbing, lead-in and estimated ride time. Tap **Est. time** to change your average speed. The estimate includes the lead-in.
-- Bookmark routes and mark or unmark them completed manually using the circle beside each route in the list, or from its details. Your ride progress, speed, units and map settings are stored in this browser.
+- View distance, climbing, lead-in and estimated ride time. Tap **Est. time** to estimate by average speed or (cycling) target W/kg and rider weight. The estimate includes the lead-in. Power mode uses a simplified steady-power solo road-bike model with smoothed route gradients (where mapped), typical rolling resistance and drag, and no drafting or stops. Approaches and unmapped routes use distance and climbing approximations. Actual Zwift times will vary.
+- Bookmark routes and mark or unmark them completed manually using the circle beside each route in the list, or from its details. Your ride progress, speed, power/weight, units and map settings are stored in this browser.
 - Use **Settings & about** (the information button) to export a JSON backup and import it on another browser or device. Import merges saved and completed route IDs and restores the backup's other settings. Keep copies somewhere safe; clearing browser data removes local progress.
 - Open **Progress** to view completed route counts, progress by world, total route distance and elevation, and unfinished saved routes. Choose an activity and tap a world to explore its remaining routes. Counts use unique manually completed routes and do not represent actual ride telemetry.
 - On phones, the bottom navigation keeps Explore, Saved, Completed and Progress accessible without crowding the header; desktop retains the top navigation.
@@ -70,6 +70,7 @@ Open [localhost:8000](http://localhost:8000/) in a browser. In Codespaces, use t
 ## Source layout
 
 - `src/index.html`, `src/style.css` and `src/app.js`: interface and application controller.
+- `src/estimate.js`: power-to-speed model, grade profiles and ride-time estimates.
 - `src/preferences.js`: validation, browser persistence and portable backups.
 - `src/filters.js`: independent route search, filtering and sorting.
 - `src/navigation.js`: host-independent hash route links.

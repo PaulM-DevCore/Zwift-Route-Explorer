@@ -4,6 +4,7 @@ import path from 'node:path';
 import {routes,worlds,segments} from 'zwift-data';
 import {routes as tracks, segments as hills} from 'zwift-data/streams';
 import {contours} from 'd3-contour';
+import {buildGradeProfile} from './src/estimate.js';
 
 // Rebuild from a clean output directory so removed routes never linger.
 fs.rmSync('dist',{recursive:true,force:true});
@@ -87,6 +88,7 @@ for(const world of worlds){
    }
    const [a,b,c,d]=bounds(p),sc=52/Math.max(c,d,1),r2=x=>Math.round(x*100)/100;
    obj.thumb='M'+simplify(p,0.65/sc).map(([x,y])=>r2((x-a-c/2)*sc+30)+' '+r2((y-b-d/2)*sc+30)).join('L');
+   if(!run)obj.grades=buildGradeProfile(p);
    save('data/'+r.slug+'.json',p);
    roads.push(simplify(p,3).map(([x,y])=>[x,y]));
   }

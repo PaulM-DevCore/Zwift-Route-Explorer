@@ -364,3 +364,46 @@ test('the Home Screen quick tip is hidden in standalone mode',async({page},testI
  await page.reload();
  await expect(page.locator('#installTip')).toBeHidden();
 });
+
+test('cycling time can use target W/kg, remembers preferences, and switches back to speed',async({page})=>{
+ await page.locator('#query').fill('Road to Sky');
+ await page.locator('#list .pick').first().click();
+ await expect(page.locator('h1')).toHaveText('Road to Sky');
+ await page.locator('#estimate').click();
+ await expect(page.getByLabel('Estimate using')).toHaveValue('speed');
+ await page.getByLabel('Estimate using').selectOption('power');
+ await page.getByLabel('Target power (W/kg)').fill('2.5');
+ await page.getByLabel('Rider weight (kg)').fill('80');
+ await expect(page.locator('#powerPreview')).toContainText('200 W');
+ await page.getByRole('button',{name:'Update time'}).click();
+ await expect(page.locator('.rideNotes')).toContainText('2.5 W/kg (200 W)');
+ const slower=await page.locator('#estimate strong').innerText();
+ await page.locator('#estimate').click();
+ await page.getByLabel('Target power (W/kg)').fill('4.0');
+ await expect(page.locator('#powerPreview')).toContainText('320 W');
+ await page.getByRole('button',{name:'Update time'}).click();
+ await expect(page.locator('#estimate strong')).not.toHaveText(slower);
+ await expect(page.locator('.rideNotes')).toContainText('4 W/kg (320 W)');
+ await page.reload();
+ await page.locator('#estimate').click();
+ await expect(page.getByLabel('Estimate using')).toHaveValue('power');
+ await expect(page.getByLabel('Rider weight (kg)')).toHaveValue('80');
+ await page.getByLabel('Estimate using').selectOption('speed');
+ await page.getByLabel(/Average cycling speed/).fill('30');
+ await page.getByRole('button',{name:'Update time'}).click();
+ await expect(page.locator('.rideNotes')).toContainText('at 30 km/h');
+});
+test('running time stays speed-based even when cycling power mode is selected',async({page})=>{
+ await page.evaluate(()=>localStorage.setItem('atlas-v1',JSON.stringify({estimateMode:'power',targetWkg:3,riderKg:80})));
+ const slug=await page.evaluate(async()=> (await import('./catalogue.js')).routes.find(r=>r.run).k);
+ await page.goto('./#'+slug);
+ await page.reload();
+ await expect(page.locator('.meta')).toContainText('Run only');
+ await page.locator('#estimate').click();
+ await expect(page.getByLabel(/Average running speed/)).toBeVisible();
+ await expect(page.getByLabel('Estimate using')).toHaveCount(0);
+ await page.getByLabel(/Average running speed/).fill('12');
+ await page.getByRole('button',{name:'Update time'}).click();
+ await expect(page.locator('.rideNotes')).toContainText('at 12 km/h');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('atlas-v1')).estimateMode)).toBe('power');
+});
