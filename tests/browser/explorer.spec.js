@@ -283,3 +283,58 @@ test('system dark mode applies automatically to the app, maps, charts and dialog
  await expect(page.locator('#track')).toBeVisible();
  await expect.poll(pixel).toEqual([39,46,52,255]);
 });
+
+test('phone bottom navigation fits every label and never covers content',async({page},testInfo)=>{
+ test.skip(testInfo.project.name!=='mobile','Phone layout is verified in the mobile browser project.');
+ const nav=page.locator('#tabs');
+ const names=['Explore','Saved','Completed','Progress'];
+ await expect(nav.getByRole('button')).toHaveCount(4);
+ for(const width of [320,375,390,430]){
+  await page.setViewportSize({width,height:812});
+  await expect(nav).toHaveCSS('position','fixed');
+  const layout=await nav.evaluate(el=>{
+   const bar=el.getBoundingClientRect(),main=document.querySelector('main').getBoundingClientRect();
+   return {
+    bottom:bar.bottom,viewport:innerHeight,mainBottom:main.bottom,barTop:bar.top,
+    labels:[...el.querySelectorAll('button')].map(button=>{
+     const label=button.querySelector('.tabLabel'),b=button.getBoundingClientRect(),l=label.getBoundingClientRect();
+     return {text:label.textContent,width:b.width,height:b.height,within:l.left>=b.left&&l.right<=b.right&&l.top>=b.top&&l.bottom<=b.bottom,nowrap:getComputedStyle(label).whiteSpace==='nowrap'};
+    })
+   };
+  });
+  expect(Math.abs(layout.bottom-layout.viewport)).toBeLessThanOrEqual(1);
+  expect(layout.mainBottom).toBeLessThanOrEqual(layout.barTop+1);
+  expect(layout.labels.map(label=>label.text)).toEqual(names);
+  expect(layout.labels.every(label=>label.within&&label.nowrap&&label.height>=44)).toBe(true);
+  expect(Math.max(...layout.labels.map(l=>l.width))-Math.min(...layout.labels.map(l=>l.width))).toBeLessThanOrEqual(1);
+ }
+ await page.setViewportSize({width:320,height:812});
+ await expect(nav.getByRole('button',{name:'Explore',exact:true})).toHaveAttribute('aria-pressed','true');
+ await page.locator('#list .pick').first().click();
+ await expect(page.locator('#detail')).toBeVisible();
+ await expect(nav).toBeVisible();
+ await nav.getByRole('button',{name:'Progress',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'My Route Progress'})).toBeVisible();
+ await expect(nav.getByRole('button',{name:'Progress',exact:true})).toHaveAttribute('aria-pressed','true');
+ await nav.getByRole('button',{name:'Saved',exact:true}).click();
+ await expect(page.getByText('No saved routes yet')).toBeVisible();
+ await nav.getByRole('button',{name:'Completed',exact:true}).click();
+ await expect(page.getByText('No completed routes yet')).toBeVisible();
+ await page.emulateMedia({colorScheme:'dark'});
+ await expect(nav).toHaveCSS('background-color','rgb(28, 32, 36)');
+ await expect(nav.getByRole('button',{name:'Completed',exact:true})).toHaveCSS('background-color','rgb(59, 42, 34)');
+ await nav.getByRole('button',{name:'Explore',exact:true}).click();
+ await expect(page.locator('#list .pick').first()).toBeVisible();
+});
+test('desktop keeps the four collection tabs in its header',async({page},testInfo)=>{
+ test.skip(testInfo.project.name!=='desktop-chromium','Desktop navigation is verified in the desktop browser project.');
+ const nav=page.locator('#tabs');
+ await expect(nav).not.toHaveCSS('position','fixed');
+ const {navTop,navBottom,headerTop,headerBottom}=await nav.evaluate(el=>{
+  const nav=el.getBoundingClientRect(),header=el.closest('header').getBoundingClientRect();
+  return {navTop:nav.top,navBottom:nav.bottom,headerTop:header.top,headerBottom:header.bottom};
+ });
+ expect(navTop).toBeGreaterThanOrEqual(headerTop);
+ expect(navBottom).toBeLessThanOrEqual(headerBottom);
+ await expect(nav.getByRole('button')).toHaveCount(4);
+});

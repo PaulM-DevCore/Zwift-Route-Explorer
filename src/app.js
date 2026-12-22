@@ -188,7 +188,7 @@ function exploreProgress(world,remaining){
 function renderList(){
  $('clearSearch').hidden=!$('query').value;
  $('units').textContent=km().toUpperCase();
- $('tabs').innerHTML=Object.entries(tabs).map(([k,[icon,title]])=>`<button class="${view===k?'active':''}" aria-pressed="${view===k}" data-view="${k}">${ico(icon)}${title}</button>`).join('');
+ $('tabs').innerHTML=Object.entries(tabs).map(([k,[icon,title]])=>`<button class="${view===k?'active':''}" aria-pressed="${view===k}" data-view="${k}">${ico(icon)}<span class="tabLabel">${title}</span></button>`).join('');
  $('tabs').querySelectorAll('button').forEach(el=>el.onclick=()=>switchView(el.dataset.view));
  if(view==='progress'){renderProgress();return}
  $('filters').innerHTML=[['w',worlds[f.w]||'World'],['d','Distance'],['e','Elevation'],['other','More filters']].map(([k,label],i)=>`<button id="filter-${k}" class="${(i===3?f.free||f.hide||f.maps||f.sport:f[k])?'on':''}" aria-label="${esc(label)}">${i===3?ico('sliders-horizontal'):`<span>${esc(label)}</span>${ico('chevron-down')}`}</button>`).join('');
