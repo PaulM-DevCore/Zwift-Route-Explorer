@@ -30,6 +30,9 @@ export function setupWebApp(onState){
 async function fixture(legacy=false){
  let revision=1,old=legacy;
  const worker=await readFile(resolve(root,'sw.js'),'utf8');
+ const latest=await readFile(resolve(root,'releases.js'),'utf8');
+ const history=JSON.parse(await readFile(resolve(root,'release-notes.json'),'utf8'));
+ const nextRelease={version:'99.0.0',date:'2026-12-22',changes:[{icon:'zap',title:'Test release changes',description:'New release notes served by the waiting worker.'}]};
  const server=createServer(async(req,res)=>{
   try{
    const url=new URL(req.url,'http://127.0.0.1');
@@ -41,6 +44,8 @@ async function fixture(legacy=false){
    if(file==='sw.js'){
     body=old?legacyWorker:worker.replace(/const VERSION='[^']+';/,`const VERSION='update-test-${revision}';`);
    }else if(file==='pwa.js'&&old)body=legacyPwa;
+   else if(file==='release-notes.json')body=JSON.stringify(revision===1?history:[nextRelease,...history]);
+   else if(file==='releases.js'&&revision!==1)body=latest.replace('export const releases = [','export const releases = ['+JSON.stringify(nextRelease)+',');
    else if(file==='index.html')body=(await readFile(path,'utf8')).replace('<body>',`<body data-test-release="${revision}">`);
    else body=await readFile(path);
    res.writeHead(200,{'Content-Type':types[extname(path)]||'application/octet-stream','Cache-Control':'no-store'}).end(body);
@@ -63,6 +68,7 @@ test('an offered release updates both open tabs and preserves completion progres
  const site=await fixture();
  const another=await context.newPage();
  try{
+  await page.clock.install();
   await page.goto(site.url);
   await controlled(page);
   const complete=page.locator('#row-watopias-waistband [data-done]');
@@ -75,15 +81,46 @@ test('an offered release updates both open tabs and preserves completion progres
   await page.locator('#about').click();
   await page.getByRole('button',{name:'Check for updates',exact:true}).click();
   await expect(page.locator('#settingsUpdate')).toBeVisible({timeout:30_000});
+  await expect(page.locator('#settingsUpdateTitle')).toHaveText('Version 99.0.0 available',{timeout:15_000});
+  await page.locator('#settingsReleaseNotes').click();
+  await expect(page.getByRole('tab',{name:'What’s New'})).toHaveAttribute('aria-selected','true');
+  await expect(page.getByText('Test release changes',{exact:true})).toBeVisible();
+  await expect(page.locator('#notesUpdate')).toBeVisible();
   // The old shell is retained until the rider chooses to activate the update.
   await expect(page.locator('body')).toHaveAttribute('data-test-release','1');
   await page.locator('#dismiss').click();
   await expect(page.locator('#updateBanner')).toBeVisible();
+  await page.locator('#previewUpdate').click();
+  await expect(page.getByRole('tab',{name:'What’s New'})).toHaveAttribute('aria-selected','true');
+  await expect(page.getByText('Test release changes',{exact:true})).toBeVisible();
+  await page.locator('#dismiss').click();
+  // Snooze persists through reload; manual Settings updates remain available.
+  await page.locator('#remindUpdate').click();
+  await expect(page.locator('#updateBanner')).toBeHidden();
+  await page.reload();
+  await expect(page.locator('#updateBanner')).toBeHidden();
+  await page.locator('#about').click();
+  await expect(page.locator('#settingsUpdate')).toBeVisible({timeout:30_000});
+  await expect(page.locator('#settingsUpdateTitle')).toHaveText('Version 99.0.0 available',{timeout:15_000});
+  await page.locator('#dismiss').click();
+  await page.clock.fastForward(23*60*60*1000);
+  await expect(page.locator('#updateBanner')).toBeHidden();
+  await page.clock.fastForward(60*60*1000+1000);
+  await expect(page.locator('#updateBanner')).toBeVisible({timeout:30_000});
+  await page.setViewportSize({width:320,height:700});
+  for(const id of ['previewUpdate','remindUpdate','applyUpdate'])await expect(page.locator('#'+id)).toBeInViewport();
   await page.locator('#applyUpdate').click();
+  await page.setViewportSize({width:1280,height:720});
   await expect(page.locator('body')).toHaveAttribute('data-test-release','2',{timeout:30_000});
   await expect(another.locator('body')).toHaveAttribute('data-test-release','2',{timeout:30_000});
   await expect(complete).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#updateBanner')).toBeHidden();
+  await page.locator('#about').click();
+  await expect(page.locator('#installedVersion')).toHaveText('99.0.0');
+  await page.locator('#notesTab').click();
+  await expect(page.getByText('Test release changes',{exact:true})).toBeVisible();
+  await expect(page.locator('#notesUpdate')).toBeHidden();
+  await page.locator('#dismiss').click();
   await page.getByRole('button',{name:'Progress',exact:true}).click();
   await expect(page.locator('#progressDone')).toHaveText('1');
  }finally{await another.close();await page.close();await site.close()}

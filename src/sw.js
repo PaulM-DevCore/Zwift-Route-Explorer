@@ -6,7 +6,7 @@ const CACHE=PREFIX+VERSION;
 const ACTIVATE='EXPLORER_UPDATE_ACTIVATE';
 const root=new URL(self.registration.scope);
 const shell=['./','./index.html','./app.js','./map.js','./preferences.js','./filters.js',
- './navigation.js','./estimate.js','./progress.js','./pwa.js','./catalogue.js','./style.css','./inter.woff2',
+ './navigation.js','./estimate.js','./progress.js','./pwa.js','./releases.js','./release-notes.json','./catalogue.js','./style.css','./inter.woff2',
  './mark.svg','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png','./credits.txt'];
 const shellURLs=new Set(shell.map(path=>new URL(path,root).href));
 self.addEventListener('install',event=>{
@@ -29,6 +29,16 @@ self.addEventListener('install',event=>{
 });
 self.addEventListener('message',event=>{
  if(event.data?.type===ACTIVATE)event.waitUntil(self.skipWaiting());
+ if(event.data?.type==='EXPLORER_RELEASE_NOTES'&&event.ports[0]){
+  const port=event.ports[0];
+  event.waitUntil((async()=>{
+   try{
+    const response=await (await caches.open(CACHE)).match(new URL('./release-notes.json',root));
+    port.postMessage(response?await response.json():null);
+   }catch{port.postMessage(null)}
+   finally{port.close()}
+  })());
+ }
 });
 self.addEventListener('activate',event=>{
  event.waitUntil((async()=>{
