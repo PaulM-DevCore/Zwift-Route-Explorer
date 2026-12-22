@@ -1,8 +1,22 @@
 import {test, expect} from '@playwright/test';
 
-test.beforeEach(async({page})=>{
+test.beforeEach(async({page,context})=>{
+ // Keep tests independent of external analytics and never count test visits.
+ await context.route('https://static.cloudflareinsights.com/beacon.min.js',route=>route.fulfill({status:200,contentType:'text/javascript',body:''}));
  await page.goto('./');
  await expect(page.locator('#count')).toContainText('routes');
+});
+
+test('analytics loads asynchronously and is disclosed in settings',async({page})=>{
+ const beacon=page.locator('script[data-cf-beacon]');
+ await expect(beacon).toHaveCount(1);
+ await expect(beacon).toHaveAttribute('src','https://static.cloudflareinsights.com/beacon.min.js');
+ await expect(beacon).toHaveAttribute('type','module');
+ expect(await beacon.evaluate(script=>script.async)).toBe(true);
+ expect(JSON.parse(await beacon.getAttribute('data-cf-beacon')).token).toMatch(/^[a-f0-9]{32}$/);
+ await page.getByRole('button',{name:'Settings and about'}).click();
+ await expect(page.getByRole('heading',{name:'Privacy & analytics'})).toBeVisible();
+ await expect(page.getByText('Cloudflare Web Analytics measures aggregate website usage',{exact:false})).toBeVisible();
 });
 
 test('filtering, route details and maps',async({page})=>{

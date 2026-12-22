@@ -5,6 +5,10 @@ import {resolve,sep,extname} from 'node:path';
 
 // Use an isolated origin and deterministic revision changes instead of editing
 // dist while the ordinary (parallel) browser tests are using it.
+test.beforeEach(async({context})=>{
+ await context.route('https://static.cloudflareinsights.com/beacon.min.js',route=>route.fulfill({status:200,contentType:'text/javascript',body:''}));
+});
+
 const root=resolve('dist');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2','.txt':'text/plain'};
 
