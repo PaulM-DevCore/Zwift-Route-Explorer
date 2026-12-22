@@ -5,13 +5,29 @@ const ACTIVATE='EXPLORER_UPDATE_ACTIVATE';
 const CHECK_INTERVAL=60_000;
 const FOCUS_INTERVAL=30_000;
 
-export function setupWebApp(onState){
+export function setupWebApp(onState,onReleaseNotes=()=>{}){
  const sw=navigator.serviceWorker;
- let registration,checking=false,applying=false,lastCheck=0,activationTimer;
+ let registration,checking=false,applying=false,lastCheck=0,activationTimer,notesWorker;
  let controller=sw?.controller;
  const api={check,apply};
  if(!sw){onState('unavailable');return api}
 
+ function requestNotes(){
+  const waiting=registration?.waiting;
+  if(waiting===notesWorker)return;
+  notesWorker=waiting;
+  onReleaseNotes(null);
+  if(!waiting||typeof MessageChannel==='undefined')return;
+  try{
+   const channel=new MessageChannel();
+   const timeout=setTimeout(()=>channel.port1.close(),3000);
+   channel.port1.onmessage=event=>{
+    clearTimeout(timeout);channel.port1.close();
+    if(registration?.waiting===waiting)onReleaseNotes(event.data);
+   };
+   waiting.postMessage({type:'EXPLORER_RELEASE_NOTES'},[channel.port2]);
+  }catch{/* Older workers may not support release notes; updates still work. */}
+ }
  function report(){
   if(applying)onState('updating');
   else if(registration?.waiting&&sw.controller)onState('update');
@@ -19,6 +35,7 @@ export function setupWebApp(onState){
   else if(registration?.active)onState('ready');
   else if(registration?.installing&&registration.installing.state!=='redundant')onState('installing');
   else if(registration)onState('unavailable');
+  requestNotes();
  }
  const watched=new WeakSet();
  function watch(worker){

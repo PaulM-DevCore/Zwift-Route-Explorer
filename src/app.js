@@ -6,6 +6,7 @@ import {routeURL, routeFromURL} from './navigation.js';
 import {summariseProgress,progressActivities} from './progress.js';
 import {setupWebApp,isInstalled} from './pwa.js';
 import {estimatePowerTime,validWkg,validRiderKg} from './estimate.js';
+import {releases,currentVersion,validReleaseHistory} from './releases.js';
 const routes=prepareRoutes(catalogueRoutes, worlds);
 const $=id=>document.getElementById(id),modal=$('modal'),detail=$('detail'),list=$('list'),phone=matchMedia('(max-width:760px)');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -31,29 +32,97 @@ const webAppStatus=()=>({
  updating:'Installing the update…',
  unavailable:'Offline support is not available in this browser.'
 })[webAppState];
+// Update reminders are stored separately from ride data and backups.
+const reminderKey='route-explorer:update-reminder',reminderDelay=24*60*60*1000;
+let remindAfter=0,reminderTimer,pendingHistory=null;
+function readReminder(value){
+ const time=Number(value);
+ return Number.isFinite(time)&&time>Date.now()?Math.min(time,Date.now()+reminderDelay):0;
+}
+try{remindAfter=readReminder(localStorage.getItem(reminderKey))}catch{}
 function syncUpdateUI(){
  const available=webAppState==='update',applying=webAppState==='updating';
- $('updateBanner').hidden=!available&&!applying;
+ const incoming=(available||applying)?pendingHistory?.[0]:null;
+ const newVersion=incoming&&incoming.version!==currentVersion?incoming.version:null;
+ clearTimeout(reminderTimer);
+ const remaining=remindAfter-Date.now(),deferred=available&&remaining>0;
+ $('updateBanner').hidden=(!available&&!applying)||deferred;
+ if(deferred)reminderTimer=setTimeout(syncUpdateUI,remaining);
+ $('updateVersion').hidden=!newVersion;
+ $('updateVersion').textContent=newVersion?'v'+newVersion:'';
  $('updateMessage').textContent=applying?'Updating…':'New version available';
+ $('updateDescription').hidden=applying;
+ $('previewUpdate').hidden=applying;
+ $('remindUpdate').hidden=applying;
  $('applyUpdate').disabled=applying;
  $('applyUpdate').textContent=applying?'Updating…':'Update now';
  if($('webAppStatus'))$('webAppStatus').textContent=webAppStatus();
  if($('settingsUpdate')){
+  $('settingsUpdateCard').hidden=!available&&!applying;
+  $('settingsUpdateTitle').textContent=applying?'Installing update…':newVersion?'Version '+newVersion+' available':'New version available';
   $('settingsUpdate').hidden=!available&&!applying;
   $('settingsUpdate').disabled=applying;
   $('settingsUpdate').textContent=applying?'Updating…':'Update now';
+  $('settingsReleaseNotes').disabled=applying;
   $('checkUpdate').disabled=applying||webAppState==='unavailable';
  }
+ if($('notesUpdate')){
+  $('notesUpdate').hidden=!available&&!applying;
+  $('notesUpdate').disabled=applying;
+  $('notesUpdate').textContent=applying?'Updating…':'Update now';
+  $('releasePreviewStatus').hidden=!available||!!newVersion;
+  $('releasePreviewStatus').textContent=incoming?'This update does not change the displayed release version.':'No additional release notes are available for this update yet.';
+  renderReleaseHistory(newVersion);
+ }
+}
+function renderReleaseHistory(newVersion){
+ const history=newVersion?[...pendingHistory,...releases.filter(r=>!pendingHistory.some(p=>p.version===r.version))]:releases;
+ const list=$('releaseHistory');
+ const key=JSON.stringify([history,newVersion]);
+ if(list.dataset.rendered===key)return;
+ list.dataset.rendered=key;
+ list.innerHTML=history.map((release,i)=>{
+  const available=release.version===newVersion;
+  const installed=release.version===currentVersion;
+  const chip=available?'Available update':installed?'Installed':release.date===null?'Initial release':'';
+  const date=release.date?new Date(release.date+'T00:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'';
+  return `<article class="releaseEntry"><div class="releaseHeading"><h3>Version ${esc(release.version)}</h3>${chip?`<span class="releaseBadge ${available?'available':''}">${esc(chip)}</span>`:''}</div>
+   ${date?`<p class="releaseDate">${esc(date)}</p>`:''}
+   ${i===0?'<h4 class="releaseFeatures">What’s changed</h4>':''}
+   ${release.changes.map(change=>`<div class="releaseChange ${change.description?'described':'compact'}">${change.description?`<span class="releaseIcon">${ico(Object.hasOwn(icons,change.icon)?change.icon:'check')}</span>`:'<span class="releaseBullet" aria-hidden="true">•</span>'}<div><strong>${esc(change.title)}</strong>${change.description?`<p>${esc(change.description)}</p>`:''}</div></div>`).join('')}</article>`;
+ }).join('');
 }
 const webApp=setupWebApp(state=>{
  webAppState=state;
  syncUpdateUI();
+},history=>{
+ pendingHistory=validReleaseHistory(history)?history:null;
+ syncUpdateUI();
 });
 function applyUpdate(){
- if(!webApp.apply())notify('Update is not ready yet. Try again shortly.');
+ if(!webApp?.apply())notify('Update is not ready yet. Try again shortly.');
+ else{
+  remindAfter=0;
+  try{localStorage.removeItem(reminderKey)}catch{}
+ }
 }
 $('applyUpdate').onclick=applyUpdate;
+$('previewUpdate').onclick=()=>openSettings('notes');
+$('remindUpdate').onclick=()=>{
+ if(webAppState!=='update')return;
+ remindAfter=Date.now()+reminderDelay;
+ try{localStorage.setItem(reminderKey,String(remindAfter))}catch{}
+ syncUpdateUI();
+ $('about').focus({preventScroll:true});
+ notify('We’ll remind you in 24 hours.');
+};
+window.addEventListener('storage',event=>{
+ if(event.key===reminderKey){remindAfter=readReminder(event.newValue);syncUpdateUI()}
+});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncUpdateUI()});
+window.addEventListener('focus',syncUpdateUI);
 function openPanel(title,content){
+ modal.classList.remove('settingsDialog');
  modal.innerHTML=`<div class="dhead"><h2 id="modalTitle">${esc(title)}</h2><button id="dismiss" aria-label="Close">${ico('x')}</button></div><div class="content">${content}</div>`;
  $('dismiss').onclick=()=>modal.close();modal.showModal();modal.scrollTop=0
 }
@@ -108,11 +177,30 @@ $('clearSearch').onpointerdown=e=>{if(document.activeElement===$('query'))e.prev
 $('clearSearch').onclick=()=>{$('query').value='';$('query').focus({preventScroll:true});refresh()};
 $('units').onclick=()=>{miles=!miles;prefs.miles=miles;f.d=f.e=null;persist();refresh();if(view!=='progress'&&current)select(current,false);notify(miles?'Miles and feet':'Kilometres and metres')};
 $('about').onclick=()=>openSettings();
-function openSettings(){
- openPanel('Settings & about',`<h3>${isInstalled()?'Installed web app':'Install on iPhone or iPad'}</h3>
+function selectSettingsTab(tab,focus=false){
+ const notes=tab==='notes';
+ $('settingsTab').setAttribute('aria-selected',String(!notes));
+ $('notesTab').setAttribute('aria-selected',String(notes));
+ $('settingsTab').tabIndex=notes?-1:0;$('notesTab').tabIndex=notes?0:-1;
+ $('settingsPanel').hidden=notes;$('notesPanel').hidden=!notes;
+ modal.scrollTop=0;
+ if(focus)$(notes?'notesTab':'settingsTab').focus({preventScroll:true});
+}
+function openSettings(initialTab='settings'){
+ openPanel('Settings & about',`<div class="settingsTabs" role="tablist" aria-label="Settings sections">
+ <button id="settingsTab" type="button" role="tab" aria-controls="settingsPanel" aria-selected="true">Settings</button>
+ <button id="notesTab" type="button" role="tab" aria-controls="notesPanel" aria-selected="false" tabindex="-1">What’s New</button>
+ </div>
+ <section id="settingsPanel" class="settingsPanel" role="tabpanel" aria-labelledby="settingsTab">
+ <div class="installedVersion"><div class="installedBrand"><img src="mark.svg" alt=""><div><strong>Route Explorer</strong><em>for Zwift</em></div></div><div class="versionLine"><span>Installed version</span><strong id="installedVersion">${esc(currentVersion)}</strong></div></div>
+ <div class="settingsUpdateCard" id="settingsUpdateCard" hidden>
+  <h3 id="settingsUpdateTitle">New version available</h3><p>Your saved ride progress stays intact.</p>
+  <div class="backupActions"><button class="boxed" id="settingsReleaseNotes">What’s New</button><button class="solid updatePrimary" id="settingsUpdate" hidden>Update now</button></div>
+ </div>
+ <h3>App updates</h3><p id="webAppStatus" class="webAppStatus" role="status">${esc(webAppStatus())}</p>
+ <div class="backupActions"><button class="boxed" id="checkUpdate">Check for updates</button></div>
+ <h3>${isInstalled()?'Installed web app':'Install on iPhone or iPad'}</h3>
  <p>${isInstalled()?'You are using Route Explorer for Zwift in its own app window.':'In Safari, open the Share menu, choose Add to Home Screen, turn on Open as Web App and tap Add.'}</p>
- <p id="webAppStatus" class="webAppStatus" role="status">${esc(webAppStatus())}</p>
- <div class="backupActions"><button class="boxed" id="checkUpdate">Check for updates</button><button class="solid" id="settingsUpdate" hidden>Update now</button></div>
  <h3>Appearance</h3><p>Light and dark mode automatically follow your device’s display settings.</p>
  <p>Already installed? An app update refreshes the interface, but iPhone or iPad may keep the old Home Screen icon and name. To refresh them, export a backup from this app first, reinstall from Safari, then import the backup if needed. Do not clear browser data.</p>
  <h3>Your ride progress</h3><p>Export your saved routes, completed rides and settings to a JSON file. Importing merges ride progress and restores settings from the backup. If your installed app opens with no progress, import a Safari backup.</p>
@@ -123,8 +211,23 @@ function openSettings(){
  <p>Maps and profiles are available for ${routes.filter(r=>r.thumb).length} routes. Terrain shading is illustrative, not surveyed terrain. Labels include nearby segments. Portal climbs vary and add to the listed approach.</p>
  <p>Bookmarks, completions and preferences stay in this browser. There is no connection to your Zwift account.</p>
  <h3>Privacy &amp; analytics</h3><p>Cloudflare Web Analytics measures aggregate website usage and page performance. Route Explorer does not send your bookmarks, manual completions, backups or preferences to the analytics service. The app remains usable if analytics is blocked or you are offline. <a href="https://developers.cloudflare.com/web-analytics/about/" target="_blank" rel="noopener noreferrer">About Cloudflare Web Analytics</a>.</p>
- <p>Catalogue: <a href="https://github.com/andipaetzold/zwift-data" target="_blank" rel="noopener">zwift-data ${esc(catalogueVersion)}</a>. <a href="credits.txt" target="_blank" rel="noopener">Credits and licences</a>. Zwift trademarks belong to their respective owners.</p>`);
+ <p>Catalogue: <a href="https://github.com/andipaetzold/zwift-data" target="_blank" rel="noopener">zwift-data ${esc(catalogueVersion)}</a>. <a href="credits.txt" target="_blank" rel="noopener">Credits and licences</a>. Zwift trademarks belong to their respective owners.</p>
+ </section><section id="notesPanel" class="settingsPanel" role="tabpanel" aria-labelledby="notesTab" hidden>
+ <p id="releasePreviewStatus" class="webAppStatus" hidden></p><div id="releaseHistory"></div>
+ <button id="notesUpdate" class="solid updatePrimary" hidden>Update now</button>
+ </section>`);
+ modal.classList.add('settingsDialog');
  syncUpdateUI();
+ $('settingsTab').onclick=()=>selectSettingsTab('settings');
+ $('notesTab').onclick=()=>selectSettingsTab('notes');
+ $('settingsReleaseNotes').onclick=()=>selectSettingsTab('notes',true);
+ $('notesUpdate').onclick=applyUpdate;
+ for(const tab of [$('settingsTab'),$('notesTab')])tab.onkeydown=event=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+  event.preventDefault();
+  selectSettingsTab(event.key==='Home'?'settings':event.key==='End'?'notes':tab.id==='settingsTab'?'notes':'settings',true);
+ };
+ selectSettingsTab(initialTab==='notes'?'notes':'settings');
  $('settingsUpdate').onclick=applyUpdate;
  $('checkUpdate').onclick=async()=>{
   const button=$('checkUpdate');button.disabled=true;button.textContent='Checking…';

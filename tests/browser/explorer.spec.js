@@ -407,3 +407,20 @@ test('running time stays speed-based even when cycling power mode is selected',a
  await expect(page.locator('.rideNotes')).toContainText('at 12 km/h');
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('atlas-v1')).estimateMode)).toBe('power');
 });
+
+test('release history is available in Settings, including in dark mode on a narrow phone',async({page})=>{
+ await page.setViewportSize({width:320,height:700});
+ await page.emulateMedia({colorScheme:'dark'});
+ await page.getByRole('button',{name:'Settings and about'}).click();
+ await expect(page.locator('#installedVersion')).toHaveText(/^\d+\.\d+\.\d+$/);
+ const installed=await page.locator('#installedVersion').innerText();
+ await page.getByRole('tab',{name:'What’s New'}).click();
+ await expect(page.getByRole('tabpanel',{name:'What’s New'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Version '+installed})).toBeVisible();
+ await expect(page.locator('#releaseHistory article').first()).toContainText('Installed');
+ await expect(page.locator('#notesUpdate')).toBeHidden();
+ expect(await page.locator('#notesPanel').evaluate(panel=>panel.scrollWidth<=panel.clientWidth+1)).toBe(true);
+ await page.getByRole('tab',{name:'What’s New'}).press('ArrowLeft');
+ await expect(page.getByRole('tabpanel',{name:'Settings'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Export backup'})).toBeVisible();
+});

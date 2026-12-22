@@ -23,8 +23,8 @@
  <div class="prefs"><button id="units" title="Change distance and elevation units">KM</button><button id="about" aria-label="Settings and about"></button></div>
 </header>
 <div id="updateBanner" class="updateBanner" hidden>
- <span id="updateMessage" role="status">New version available</span>
- <button type="button" class="solid" id="applyUpdate">Update now</button>
+ <div class="updateSummary"><span id="updateMessage" role="status">New version available</span><span id="updateVersion" hidden></span><small id="updateDescription">See what’s changed before updating.</small></div>
+ <div class="updateActions"><button type="button" class="boxed" id="previewUpdate">What’s New</button><button type="button" class="text" id="remindUpdate" aria-label="Remind me tomorrow">Tomorrow</button><button type="button" class="solid" id="applyUpdate">Update now</button></div>
 </div>
 <div id="installTip" class="installTip" hidden>
  <button id="installHelp" type="button" aria-label="Add to Home Screen"><span id="installTipIcon"></span><span>Quick tip: Add to Home Screen</span><span id="installTipArrow"></span></button>

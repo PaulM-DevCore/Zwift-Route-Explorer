@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {routes as upstream, worlds as upstreamWorlds} from 'zwift-data';
 import {routes as streams} from 'zwift-data/streams';
 import {routes,worlds,catalogueVersion} from './dist/catalogue.js';
+import {releases,validReleaseHistory} from './dist/releases.js';
 
 const read=f=>fs.readFileSync('dist/'+f,'utf8');
 const source = new Map(upstream.map(r => [r.slug,r]));
@@ -63,7 +64,9 @@ for(const [file,width] of [['icon-192.png',192],['icon-512.png',512],['icon-mask
 assert(manifest.icons.every(icon=>fs.existsSync('dist/'+icon.src)));
 const sw=read('sw.js');
 assert(/const VERSION='[a-f0-9]{20}'/.test(sw));
-for(const file of ['index.html','app.js','estimate.js','progress.js','pwa.js','catalogue.js','style.css','mark.svg','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png']){
+assert(validReleaseHistory(releases));
+assert.deepEqual(JSON.parse(read('release-notes.json')),releases);
+for(const file of ['index.html','app.js','estimate.js','progress.js','pwa.js','releases.js','release-notes.json','catalogue.js','style.css','mark.svg','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png']){
  assert(sw.includes("'./"+file+"'")&&fs.existsSync('dist/'+file),file);
 }
 console.log('Installable app manifest, icons and worker checks passed.');

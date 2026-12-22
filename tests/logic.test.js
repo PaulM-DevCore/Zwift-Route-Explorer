@@ -113,3 +113,14 @@ test('power preferences persist and old backups still restore progress',()=>{
  assert.equal(restored.estimateMode,'speed');assert.equal(restored.targetWkg,2.5);
  assert.deepEqual(restored.done,['route-b']);assert.deepEqual(restored.saved,['route-a']);
 });
+
+import {releases,currentVersion,validReleaseHistory} from '../src/releases.js';
+test('release notes have a valid version and unique entries',()=>{
+ assert(validReleaseHistory(releases));
+ assert.equal(currentVersion,releases[0].version);
+ assert.equal(validReleaseHistory(null),false);
+ assert.equal(validReleaseHistory([]),false);
+ assert.equal(validReleaseHistory([releases[0],releases[0]]),false);
+ assert.equal(validReleaseHistory([{...releases[0],version:'latest'}]),false);
+ assert.equal(validReleaseHistory([{...releases[0],changes:[]}]),false);
+});

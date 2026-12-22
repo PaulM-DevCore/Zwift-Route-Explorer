@@ -5,12 +5,15 @@ import {routes,worlds,segments} from 'zwift-data';
 import {routes as tracks, segments as hills} from 'zwift-data/streams';
 import {contours} from 'd3-contour';
 import {buildGradeProfile} from './src/estimate.js';
+import {releases,validReleaseHistory} from './src/releases.js';
 
 // Rebuild from a clean output directory so removed routes never linger.
 fs.rmSync('dist',{recursive:true,force:true});
 fs.mkdirSync('dist/data',{recursive:true});
 fs.cpSync('src','dist',{recursive:true});
 const save=(f,d)=>fs.writeFileSync('dist/'+f,typeof d==='string'?d:JSON.stringify(d));
+if(!validReleaseHistory(releases))throw Error('Invalid release history');
+save('release-notes.json',releases);
 fs.copyFileSync('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2','dist/inter.woff2');
 save('credits.txt',['zwift-data','lucide-static','@fontsource-variable/inter','d3-contour','d3-array','internmap'].map(name=>name+'\n'+fs.readFileSync('node_modules/'+name+'/LICENSE','utf8')).join('\n\n'));
 const icons={};
