@@ -76,3 +76,40 @@ test('progress counts each completed route once, filters activity and ignores un
  assert.equal(summariseProgress(routes,worlds,prefs,'all').done,3);
  assert.equal(summariseProgress([],worlds,prefs).fraction,0);
 });
+
+import {buildGradeProfile,summaryProfile,speedAtPower,estimatePowerTime} from '../src/estimate.js';
+
+test('power estimates use actual route gradients, rider weight and power',()=>{
+ const flat={d:20,e:0,l:0,g:0,loop:false,grades:[[0,20000]]};
+ const climb={...flat,e:1400,grades:[[7,20000]]};
+ const fast=estimatePowerTime(flat,3,75),slow=estimatePowerTime(flat,2,75);
+ assert(fast.seconds<slow.seconds);
+ assert(estimatePowerTime(climb,3,75).seconds>fast.seconds);
+ assert(estimatePowerTime({...flat,l:2,g:100},3,75).seconds>fast.seconds);
+ assert(estimatePowerTime(flat,3,100).seconds<fast.seconds);
+ assert.equal(fast.watts,225);
+ assert(fast.mapped);
+ assert(speedAtPower(3,75,-5)>speedAtPower(3,75,0));
+ assert(speedAtPower(3,75,0)>speedAtPower(3,75,5));
+ // A flat 225 W solo road-bike estimate is in a plausible planning range.
+ assert(speedAtPower(3,75,0)*3.6>30&&speedAtPower(3,75,0)*3.6<42);
+ assert.throws(()=>estimatePowerTime(flat,0,75));
+});
+test('grade profile bins cover the route; missing profiles use a labelled approximation',()=>{
+ const p=buildGradeProfile([[0,0,0,0],[1,1,100,10],[2,2,200,10],[3,3,300,0]]);
+ assert.deepEqual(p,[[-10,100],[0,100],[10,100]]);
+ assert.deepEqual(buildGradeProfile([[0,0,0,0],[0,0,0,1]]),[]);
+ assert.deepEqual(summaryProfile(2,50,true),[[5,1000],[-5,1000]]);
+ assert.deepEqual(summaryProfile(2,50,false),[[5,1000],[0,1000]]);
+ const estimate=estimatePowerTime({d:10,e:300,l:1,g:20,loop:true},2.5,75);
+ assert(!estimate.mapped&&estimate.minutes>0&&Number.isFinite(estimate.seconds));
+});
+test('power preferences persist and old backups still restore progress',()=>{
+ const tuned={...defaults(),saved:['route-a'],done:['route-b'],estimateMode:'power',targetWkg:2.8,riderKg:86};
+ assert.deepEqual(parseBackup(createBackup(tuned)),tuned);
+ assert.deepEqual(normalisePreferences({...tuned,targetWkg:0,riderKg:10000}),{...tuned,targetWkg:2.5,riderKg:75});
+ const {estimateMode,targetWkg,riderKg,...legacy}=tuned;
+ const restored=parseBackup(JSON.stringify({app:'zwift-route-explorer',version:1,preferences:legacy}));
+ assert.equal(restored.estimateMode,'speed');assert.equal(restored.targetWkg,2.5);
+ assert.deepEqual(restored.done,['route-b']);assert.deepEqual(restored.saved,['route-a']);
+});

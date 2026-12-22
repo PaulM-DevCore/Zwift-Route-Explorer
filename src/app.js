@@ -5,6 +5,7 @@ import {prepareRoutes, blank, sorts, filterRoutes} from './filters.js';
 import {routeURL, routeFromURL} from './navigation.js';
 import {summariseProgress,progressActivities} from './progress.js';
 import {setupWebApp,isInstalled} from './pwa.js';
+import {estimatePowerTime,validWkg,validRiderKg} from './estimate.js';
 const routes=prepareRoutes(catalogueRoutes, worlds);
 const $=id=>document.getElementById(id),modal=$('modal'),detail=$('detail'),list=$('list'),phone=matchMedia('(max-width:760px)');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -118,7 +119,7 @@ function openSettings(){
  <div class="backupActions"><button class="boxed" id="exportBackup">Export backup</button><button class="boxed" id="importBackup">Import backup</button><input id="backupFile" type="file" accept=".json,application/json" hidden></div>
  <p id="backupStatus" role="status" aria-live="polite"></p>
  <h3>About Route Explorer for Zwift</h3><p><strong>Independent community app.</strong> Not affiliated with, endorsed by or sponsored by Zwift, Inc.</p><p>Explore ${routes.length} Zwift routes across ${Object.keys(worlds).length} worlds, including ${routes.filter(r=>!r.run).length} cycling routes. Search by route, world or segment.</p>
- <p>Distance and elevation gain cover one lap or one trip from start to finish. The lead-in is the approach to the start. Estimated time includes both at your chosen average speed.</p>
+ <p>Distance and elevation gain cover one lap or one trip from start to finish. The lead-in is the approach to the start. Estimated time includes both. Cycling estimates can use your chosen average speed or target W/kg and rider weight. Power estimates use a simplified solo road-bike model and are approximate.</p>
  <p>Maps and profiles are available for ${routes.filter(r=>r.thumb).length} routes. Terrain shading is illustrative, not surveyed terrain. Labels include nearby segments. Portal climbs vary and add to the listed approach.</p>
  <p>Bookmarks, completions and preferences stay in this browser. There is no connection to your Zwift account.</p>
  <h3>Privacy &amp; analytics</h3><p>Cloudflare Web Analytics measures aggregate website usage and page performance. Route Explorer does not send your bookmarks, manual completions, backups or preferences to the analytics service. The app remains usable if analytics is blocked or you are offline. <a href="https://developers.cloudflare.com/web-analytics/about/" target="_blank" rel="noopener noreferrer">About Cloudflare Web Analytics</a>.</p>
@@ -259,10 +260,47 @@ function updateActions(){
  $('actions').innerHTML=`<button class="boxed ${done?'done':''}" id="mark" title="${done?'Undo completion':'Mark completed'}" aria-label="${done?'Undo completion':'Mark completed'}" aria-pressed="${done}">${ico('circle-check')}<span>${done?'Completed':'Mark complete'}</span></button><button class="iconBtn ${saved?'saved':''}" aria-label="Save route" id="save" aria-pressed="${saved}" title="Save route">${ico('bookmark')}</button>`;
  $('mark').onclick=()=>toggle('done',current);$('save').onclick=()=>toggle('saved',current)
 }
-function changeSpeed(){
- const key=current.run?'jog':'ride';
- openPanel('Estimated time',`<form id="speed"><p>Time includes the lead-in. Choose an average speed for this activity, allowing for the climbs and any stops.</p><label class="field">Average ${current.run?'running':'cycling'} speed (${km()}/h)<input type="number" step="0.1" min="0.1" max="125" required inputmode="decimal" value="${dist(prefs[key])}" id="pace"></label><button class="solid">Update time</button></form>`);
- $('speed').onsubmit=e=>{e.preventDefault();prefs[key]=+$('pace').value/factor();persist();modal.close();select(current,false)}
+function changeEstimate(){
+ const route=current,key=route.run?'jog':'ride',power=!route.run&&prefs.estimateMode==='power';
+ const speedFields=`<div id="speedFields"><p>Choose an average speed for this activity, allowing for climbs and any stops.</p><label class="field">Average ${route.run?'running':'cycling'} speed (${km()}/h)<input type="number" step="0.1" min="0.1" max="125" required inputmode="decimal" value="${dist(prefs[key])}" id="pace"></label></div>`;
+ openPanel('Estimated time',`<form id="speed"><p>Estimated time includes the lead-in.</p>
+ ${route.run?'':`<label class="field">Estimate using<select id="estimateMode"><option value="speed" ${!power?'selected':''}>Average speed</option><option value="power" ${power?'selected':''}>Target W/kg</option></select></label>`}
+ ${speedFields}
+ ${route.run?'':`<div id="powerFields" hidden><div class="powerInputs"><label class="field">Target power (W/kg)<input id="targetWkg" type="number" min="0.5" max="12" step="0.1" inputmode="decimal" required value="${prefs.targetWkg}"></label><label class="field">Rider weight (kg)<input id="riderKg" type="number" min="30" max="200" step="0.1" inputmode="decimal" required value="${prefs.riderKg}"></label></div>
+ <p id="powerPreview" aria-live="polite"></p><p>Approximate solo riding time at steady power, using the route gradient profile where available. Assumes an 8 kg road bike, typical drag and rolling resistance, no drafting or stops. Lead-in gradients and unmapped routes are approximated from distance and climbing. Actual Zwift times may differ.</p><p>Your weight and power settings stay on this device and in your exported backup.</p></div>`}
+ <button class="solid">Update time</button></form>`);
+ const mode=$('estimateMode');
+ function preview(){
+  if(!mode||mode.value!=='power')return;
+  const wkg=$('targetWkg').valueAsNumber,weight=$('riderKg').valueAsNumber;
+  if(!validWkg(wkg)||!validRiderKg(weight)){$('powerPreview').textContent='Enter a valid target and weight.';return}
+  const estimate=estimatePowerTime(route,wkg,weight);
+  const h=Math.floor(estimate.minutes/60),m=estimate.minutes%60;
+  $('powerPreview').textContent=`${estimate.watts} W · Estimated ${h?h+' h ':''}${m} min${estimate.mapped?'':' (approximate terrain)'}`;
+ }
+ function showMode(){
+  const usePower=mode?.value==='power';
+  $('speedFields').hidden=usePower;$('pace').disabled=usePower;
+  if(mode){
+   $('powerFields').hidden=!usePower;
+   $('targetWkg').disabled=!usePower;$('riderKg').disabled=!usePower;
+   preview();
+  }
+ }
+ if(mode){mode.onchange=showMode;$('targetWkg').oninput=preview;$('riderKg').oninput=preview}
+ showMode();
+ $('speed').onsubmit=e=>{
+  e.preventDefault();
+  if(mode?.value==='power'){
+   const wkg=$('targetWkg').valueAsNumber,weight=$('riderKg').valueAsNumber;
+   if(!validWkg(wkg)||!validRiderKg(weight))return;
+   prefs.estimateMode='power';prefs.targetWkg=wkg;prefs.riderKg=weight;
+  }else{
+   if(!route.run)prefs.estimateMode='speed';
+   prefs[key]=+$('pace').value/factor();
+  }
+  persist();modal.close();select(route,false)
+ }
 }
 const cache=new Map();
 function loadTrack(k){
@@ -292,10 +330,12 @@ async function select(r,go){
   else history.replaceState(null,'',routeURL(location,r.k))
  }
  $('row-'+r.k)?.classList.add('selected');$('row-'+r.k)?.querySelector('.pick').setAttribute('aria-current','true');
- const pace=prefs[r.run?'jog':'ride'],mins=Math.max(1,Math.round((r.d+r.l)/pace*60));
+ const pace=prefs[r.run?'jog':'ride'],power=!r.run&&prefs.estimateMode==='power'?estimatePowerTime(r,prefs.targetWkg,prefs.riderKg):null;
+ const mins=power?power.minutes:Math.max(1,Math.round((r.d+r.l)/pace*60));
+ const basis=power?`at ${prefs.targetWkg} W/kg (${power.watts} W)${power.mapped?'':' · approx. terrain'}`:`at ${+dist(pace)} ${km()}/h`;
  const stat=(icon,label,number,unit,button=false)=>{
   const tag=button?'button':'div';
-  return `<${tag} class="stat" ${button?'id="estimate" title="Change average speed"':''}><span>${ico(icon)}${label}${button?ico('chevron-down'):''}</span><strong>${number} <small>${unit}</small></strong></${tag}>`
+  return `<${tag} class="stat" ${button?'id="estimate" title="Change time estimate"':''}><span>${ico(icon)}${label}${button?ico('chevron-down'):''}</span><strong>${number} <small>${unit}</small></strong></${tag}>`
  };
  const guide=r.guide?`<a href="${esc(r.guide)}" target="_blank" rel="noopener">Route guide ${ico('external-link')}</a>`:'';
  detail.innerHTML=`<div class="inner"><button id="back" class="back">${ico('arrow-left')}Back to routes</button>
@@ -303,9 +343,9 @@ async function select(r,go){
  <div class="title"><h1>${esc(r.n)}</h1><div id="actions" class="actions"></div></div>
  <div class="stats">${stat('route','Distance',dist(r.d),km())}${stat('mountain','Elevation',fmt(ht(r.e)),metres())}${stat('flag','Lead-in',r.l<.1?fmt(ht(r.l*1000)):dist(r.l,r.l<1?2:1),r.l<.1?metres():km())}${stat('timer','Est. time',mins>=60?`${Math.floor(mins/60)} <small>h</small> ${String(mins%60).padStart(2,'0')}`:mins,'min',true)}</div>
  <div class="map" id="map"><div class="loading">Loading map…</div></div><div id="profile"></div>
- <div class="rideNotes"><span>With lead-in · ${len(r.l+r.d)} · ${gain(r.e+r.g)} · at ${+dist(pace)} ${km()}/h</span>${guide}</div>
+ <div class="rideNotes"><span>With lead-in · ${len(r.l+r.d)} · ${gain(r.e+r.g)} · ${basis}</span>${guide}</div>
  ${r.seg.length?`<details><summary>Segments (${r.seg.length})</summary>${r.seg.map(([name,a,b,t])=>`<div class="seg">${ico(t==='climb'?'mountain':'zap')}${esc(name)} <span>${dist(a)}–${len(b)}</span></div>`).join('')}</details>`:''}</div>`;
- $('back').onclick=()=>history.state?.detail?history.back():backToList();$('estimate').onclick=changeSpeed;updateActions();
+ $('back').onclick=()=>history.state?.detail?history.back():backToList();$('estimate').onclick=changeEstimate;updateActions();
  if(!r.thumb){
   $('map').innerHTML=`<div class="loading">${ico('map')}<strong>Map and profile unavailable</strong><span>${r.k.includes('portal')?'The selected Climb Portal climb adds distance and elevation.':'The catalogue does not include a track for this route.'}</span></div>`;return
  }
